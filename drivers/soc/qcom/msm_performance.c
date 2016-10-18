@@ -1584,7 +1584,7 @@ static int perf_adjust_notify(struct notifier_block *nb, unsigned long val,
 	struct cpufreq_policy *policy = data;
 	unsigned int cpu = policy->cpu;
 	struct cpu_status *cpu_st = &per_cpu(cpu_stats, cpu);
-	unsigned int min = cpu_st->min, max = cpu_st->max;
+	unsigned int qmin = cpu_st->min, qmax = cpu_st->max;
 
 
 	if (val != CPUFREQ_ADJUST)
@@ -1592,9 +1592,16 @@ static int perf_adjust_notify(struct notifier_block *nb, unsigned long val,
 
 	pr_debug("msm_perf: CPU%u policy before: %u:%u kHz\n", cpu,
 						policy->min, policy->max);
-	pr_debug("msm_perf: CPU%u seting min:max %u:%u kHz\n", cpu, min, max);
+	pr_debug("msm_perf: CPU%u seting min:max %u:%u kHz\n", cpu, qmin, qmax);
 
-	cpufreq_verify_within_limits(policy, min, max);
+	/* Keep performance votes within userspace limits and existing bounds. */
+	qmin = min(qmin, policy->user_policy.max);
+	qmax = max(qmax, policy->user_policy.min);
+	policy->min = max(policy->min, qmin);
+	policy->max = min(policy->max, qmax);
+
+	if (policy->min > policy->max)
+		policy->min = policy->max;
 
 	pr_debug("msm_perf: CPU%u policy after: %u:%u kHz\n", cpu,
 						policy->min, policy->max);
