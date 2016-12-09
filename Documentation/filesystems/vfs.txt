@@ -431,9 +431,6 @@ otherwise noted.
 	exist; this is checked by the VFS.  Unlike plain rename,
 	source and target may be of different type.
 
-  readlink: called by the readlink(2) system call. Only required if
-	you want to support reading symbolic links
-
   follow_link: called by the VFS to follow a symbolic link to the
 	inode it points to.  Only required if you want to support
 	symbolic links.  This method returns the symlink body
@@ -448,6 +445,12 @@ otherwise noted.
 	follow_link().  The cookie stored by follow_link() is passed
 	to this method as the last parameter; only called when
 	cookie isn't NULL.
+
+  readlink: this is now just an override for use by readlink(2) for the
+	cases when ->follow_link uses nd_jump_link() or object is not in
+	fact a symlink.  Normally filesystems should only implement
+	->follow_link for symlinks and readlink(2) will automatically use
+	that.
 
   permission: called by the VFS to check for access rights on a POSIX-like
   	filesystem.
