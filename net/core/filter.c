@@ -3124,6 +3124,8 @@ static const struct bpf_func_proto *
 sk_filter_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
 {
 	switch (func_id) {
+	case BPF_FUNC_skb_load_bytes_relative:
+		return &bpf_skb_load_bytes_relative_proto;
 #ifdef CONFIG_BPF_SYSCALL
 	case BPF_FUNC_ringbuf_reserve:
 		return &bpf_ringbuf_reserve_proto;
@@ -3132,8 +3134,6 @@ sk_filter_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
 	case BPF_FUNC_ringbuf_discard:
 		return &bpf_ringbuf_discard_proto;
 #endif
-	case BPF_FUNC_skb_load_bytes:
-		return &bpf_skb_load_bytes_proto;
 	case BPF_FUNC_tail_call:
 		return &bpf_tail_call_proto;
 	case BPF_FUNC_get_socket_cookie:
@@ -3145,17 +3145,7 @@ sk_filter_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
 	}
 }
 
-/* The legacy shared dispatcher also serves non-skb program contexts. */
-static const struct bpf_func_proto *
-sk_filter_skb_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
-{
-	switch (func_id) {
-	case BPF_FUNC_skb_load_bytes_relative:
-		return &bpf_skb_load_bytes_relative_proto;
-	default:
-		return sk_filter_func_proto(func_id, prog);
-	}
-}
+
 
 static const struct bpf_func_proto *
 tc_cls_act_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
@@ -3226,6 +3216,9 @@ static const struct bpf_func_proto *
 xdp_func_proto(enum bpf_func_id func_id, const struct bpf_prog *prog)
 {
 	switch (func_id) {
+	case BPF_FUNC_skb_load_bytes:
+	case BPF_FUNC_skb_load_bytes_relative:
+		return NULL;
 	case BPF_FUNC_perf_event_output:
 		return &bpf_xdp_event_output_proto;
 	case BPF_FUNC_get_smp_processor_id:
@@ -3961,7 +3954,7 @@ static bool cg_skb_is_valid_access(int off, int size,
 }
 
 static const struct bpf_verifier_ops sk_filter_ops = {
-	.get_func_proto		= sk_filter_skb_func_proto,
+	.get_func_proto		= sk_filter_func_proto,
 	.is_valid_access	= sk_filter_is_valid_access,
 	.convert_ctx_access	= bpf_convert_ctx_access,
 };
