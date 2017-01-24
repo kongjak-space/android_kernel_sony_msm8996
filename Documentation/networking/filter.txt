@@ -1025,9 +1025,10 @@ For example, masking a scalar with 1, shifting it left by 32, then arithmetic
 shifting it right by 32 still produces only 0 or 1. Program-type return-value
 restrictions continue to be checked against the resulting bounds.
 
-Program length and verification work have separate limits. Programs remain
-limited to 4096 input instructions. Analysis processes at most 1,000,000
-instructions for CAP_SYS_ADMIN loaders and 98,304 otherwise; repeated visits
+Program length and verification work have separate limits. CAP_SYS_ADMIN
+loaders may submit at most 1,000,000 input instructions; unprivileged loaders
+remain limited to 4096. Analysis processes at most 1,000,000 instructions
+for CAP_SYS_ADMIN loaders and 98,304 otherwise; repeated visits
 along different paths count toward this work budget. CFG termination,
 branch-stack and memory-safety checks are unchanged.
 
