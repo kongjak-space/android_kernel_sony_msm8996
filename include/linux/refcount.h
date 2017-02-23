@@ -41,6 +41,7 @@
 #include <linux/bug.h>
 #include <linux/mutex.h>
 #include <linux/spinlock.h>
+#include <linux/kernel.h>
 
 #ifdef CONFIG_DEBUG_REFCOUNT
 #define REFCOUNT_WARN(cond, str) WARN_ON(cond)
