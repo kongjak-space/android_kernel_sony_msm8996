@@ -74,6 +74,7 @@ enum {
 	POLICYDB_CAPABILITY_OPENPERM,
 	POLICYDB_CAPABILITY_EXTSOCKCLASS,
 	POLICYDB_CAPABILITY_ALWAYSNETWORK,
+	POLICYDB_CAPABILITY_CGROUPSECLABEL,
 	POLICYDB_CAPABILITY_NNP_NOSUID_TRANSITION = 5,
 	POLICYDB_CAPABILITY_NETLINK_XPERM = 9,
 	POLICYDB_CAPABILITY_FUNCTIONFS_SECLABEL = 12,
@@ -90,6 +91,7 @@ extern int selinux_policycap_alwaysnetwork;
 extern int selinux_policycap_nnp_nosuid_transition;
 extern int selinux_policycap_netlink_xperm;
 extern int selinux_policycap_functionfs_seclabel;
+extern int selinux_policycap_cgroupseclabel;
 
 /*
  * type_datum properties

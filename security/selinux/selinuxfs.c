@@ -47,7 +47,7 @@ static char *policycap_names[] = {
 	"open_perms",
 	"extended_socket_class",
 	"always_check_network",
-	"reserved4",
+	"cgroup_seclabel",
 	"nnp_nosuid_transition",
 	"reserved6",
 	"reserved7",
