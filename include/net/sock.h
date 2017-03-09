@@ -482,6 +482,7 @@ struct sock {
 	void                    (*sk_destruct)(struct sock *sk);
 	struct rcu_head		sk_rcu;
 	struct sock_reuseport __rcu	*sk_reuseport_cb;
+	bool			sk_kern_sock;
 };
 
 #define __sk_user_data(sk) ((*((void __rcu **)&(sk)->sk_user_data)))
