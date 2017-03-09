@@ -3296,6 +3296,7 @@ int kernel_accept(struct socket *sock, struct socket **newsock, int flags)
 		goto done;
 	}
 
+	(*newsock)->sk->sk_kern_sock = true;
 	(*newsock)->ops = sock->ops;
 	__module_get((*newsock)->ops->owner);
 
