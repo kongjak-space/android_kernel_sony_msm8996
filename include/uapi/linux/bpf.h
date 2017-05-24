@@ -98,6 +98,7 @@ enum bpf_map_type {
 	BPF_MAP_TYPE_PERCPU_ARRAY,
 	BPF_MAP_TYPE_STACK_TRACE,
 	BPF_MAP_TYPE_CGROUP_ARRAY,
+	/* Preserve the ABI number without registering unsupported map types. */
 	BPF_MAP_TYPE_LPM_TRIE = 11,
 };
 
