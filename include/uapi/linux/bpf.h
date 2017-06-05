@@ -88,6 +88,7 @@ enum bpf_cmd {
 	BPF_PROG_DETACH,
 	BPF_PROG_GET_NEXT_ID = 11,
 	BPF_MAP_GET_NEXT_ID,
+	BPF_PROG_GET_FD_BY_ID,
 	BPF_BTF_LOAD = 18,
 };
 
@@ -262,8 +263,11 @@ union bpf_attr {
 		__u32		btf_log_level;
 	};
 
-	struct { /* anonymous struct used by BPF_*_GET_NEXT_ID */
-		__u32		start_id;
+	struct { /* anonymous struct used by BPF_*_GET_*_ID */
+		union {
+			__u32		start_id;
+			__u32		prog_id;
+		};
 		__u32		next_id;
 	};
 } __attribute__((aligned(8)));
