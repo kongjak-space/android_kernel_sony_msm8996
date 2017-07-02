@@ -722,6 +722,7 @@ enum bpf_func_id {
 	 *     inside sk_buff is NULL
 	 */
 	BPF_FUNC_get_socket_uid,
+	BPF_FUNC_skb_adjust_room = 50,
 	BPF_FUNC_bind = 64,
 
 	/**
@@ -798,6 +799,10 @@ union {					\
 	__u64 :64;			\
 } __attribute__((aligned(8)))
 
+/* Mode for BPF_FUNC_skb_adjust_room helper. */
+enum bpf_adj_room_mode {
+	BPF_ADJ_ROOM_NET,
+};
 /* user accessible mirror of in-kernel sk_buff.
  * new fields can only be added to the end of this structure
  */
