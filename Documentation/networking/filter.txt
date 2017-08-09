@@ -1029,6 +1029,11 @@ can prune equivalent continuations. Live scalar bounds and known bits
 continue to be compared conservatively; no precision-relaxed scalar
 equivalence is introduced.
 
+The verifier supports the 64-bit unsigned JLT/JLE and signed JSLT/JSLE
+comparisons against immediate values or registers, including scalar bound
+refinement and proven branch directions. These use the existing interpreter,
+constant-blinding and ARM64 JIT implementations; JMP32 is not introduced.
+
 For scalar registers, constant 64-bit arithmetic right shifts propagate
 signed bounds and tracked known/unknown bits. This preserves sign-extension
 information instead of treating every arithmetic shift result as unknown.
