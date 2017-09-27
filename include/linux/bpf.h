@@ -301,6 +301,8 @@ struct bpf_prog_aux {
 	struct bpf_line_info *linfo;
 	u32 func_info_cnt;
 	u32 nr_linfo;
+	u64 load_time; /* ns since boottime */
+	u8 name[BPF_OBJ_NAME_LEN];
 	union {
 		struct work_struct work;
 		struct rcu_head	rcu;
