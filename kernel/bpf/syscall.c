@@ -285,7 +285,7 @@ int bpf_get_file_flag(int flags)
 		   offsetof(union bpf_attr, CMD##_LAST_FIELD) - \
 		   sizeof(attr->CMD##_LAST_FIELD)) != NULL
 
-#define BPF_MAP_CREATE_LAST_FIELD map_flags
+#define BPF_MAP_CREATE_LAST_FIELD map_name
 /* called via syscall */
 static int map_create(union bpf_attr *attr)
 {
@@ -293,8 +293,9 @@ static int map_create(union bpf_attr *attr)
 	int f_flags;
 	int err;
 
-	err = CHECK_ATTR(BPF_MAP_CREATE);
-	if (err)
+	if (CHECK_ATTR(BPF_MAP_CREATE) || attr->inner_map_fd ||
+	    attr->numa_node ||
+	    memchr_inv(attr->map_name, 0, sizeof(attr->map_name)))
 		return -EINVAL;
 
 	f_flags = bpf_get_file_flag(attr->map_flags);
