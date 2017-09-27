@@ -960,7 +960,7 @@ struct bpf_prog *bpf_prog_get_type(u32 ufd, enum bpf_prog_type type)
 EXPORT_SYMBOL_GPL(bpf_prog_get_type);
 
 /* last field in 'union bpf_attr' used by this command */
-#define	BPF_PROG_LOAD_LAST_FIELD kern_version
+#define	BPF_PROG_LOAD_LAST_FIELD prog_name
 
 static int bpf_prog_load(union bpf_attr *attr)
 {
@@ -970,7 +970,8 @@ static int bpf_prog_load(union bpf_attr *attr)
 	char license[128];
 	bool is_gpl;
 
-	if (CHECK_ATTR(BPF_PROG_LOAD))
+	if (CHECK_ATTR(BPF_PROG_LOAD) ||
+	    memchr_inv(attr->prog_name, 0, sizeof(attr->prog_name)))
 		return -EINVAL;
 
 	/* copy eBPF program license from user space */
@@ -1348,7 +1349,6 @@ static int bpf_prog_get_info_by_fd(struct bpf_prog *prog,
 	info.id = prog->aux->id;
 
 	memcpy(info.tag, prog->tag, sizeof(prog->tag));
-
 	if (!capable(CAP_SYS_ADMIN)) {
 		info.jited_prog_len = 0;
 		info.xlated_prog_len = 0;
