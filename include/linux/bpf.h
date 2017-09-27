@@ -92,6 +92,7 @@ struct bpf_map {
 #endif
 	struct mutex freeze_mutex;
 	atomic64_t writecnt;
+	u8 name[BPF_OBJ_NAME_LEN];
 };
 
 static inline bool map_value_has_spin_lock(const struct bpf_map *map)
