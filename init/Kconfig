@@ -1782,6 +1782,7 @@ config MEMBARRIER
 
 	  If unsure, say Y.
 
+
 config EMBEDDED
 	bool "Embedded system"
 	option allnoconfig_y
