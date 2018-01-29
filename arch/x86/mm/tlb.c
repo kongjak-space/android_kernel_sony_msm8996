@@ -235,6 +235,11 @@ void switch_mm_irqs_off(struct mm_struct *prev, struct mm_struct *next,
 		 * ordering guarantee we need.
 		 *
 		 */
+		/*
+		 * The membarrier system call requires a full memory barrier
+		 * before returning to user-space, after storing to rq->curr.
+		 * Writing to CR3 provides that full memory barrier.
+		 */
 		load_new_mm_cr3(next->pgd);
 
 		trace_tlb_flush(TLB_FLUSH_ON_TASK_SWITCH, TLB_FLUSH_ALL);
