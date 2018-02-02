@@ -28,6 +28,7 @@
 #include <linux/moduleloader.h>
 #include <linux/bpf.h>
 #include <linux/frame.h>
+#include <linux/uaccess.h>
 
 #include <asm/unaligned.h>
 
@@ -233,7 +234,6 @@ static bool bpf_is_jmp_and_has_target(const struct bpf_insn *insn)
 
 static int bpf_adj_delta_to_off(struct bpf_insn *insn, u32 pos, u32 delta,
 				u32 curr, const bool probe_pass)
-
 {
 	const s32 off_min = S16_MIN, off_max = S16_MAX;
 	s64 off = insn->off;
@@ -1333,13 +1333,16 @@ void bpf_prog_array_free(struct bpf_prog_array __rcu *progs)
 
 int bpf_prog_array_length(struct bpf_prog_array __rcu *progs)
 {
-	struct bpf_prog **prog;
+	struct bpf_prog_array *array;
+	struct bpf_prog **prog, *p;
 	u32 cnt = 0;
 
 	rcu_read_lock();
-	prog = rcu_dereference(progs)->progs;
-	for (; *prog; prog++)
-		cnt++;
+	array = rcu_dereference(progs);
+	if (array)
+		for (prog = array->progs; (p = READ_ONCE(*prog)); prog++)
+			if (p != &dummy_bpf_prog.prog)
+				cnt++;
 	rcu_read_unlock();
 	return cnt;
 }
@@ -1347,24 +1350,37 @@ int bpf_prog_array_length(struct bpf_prog_array __rcu *progs)
 int bpf_prog_array_copy_to_user(struct bpf_prog_array __rcu *progs,
 				__u32 __user *prog_ids, u32 cnt)
 {
-	struct bpf_prog **prog;
-	u32 i = 0, id;
+	struct bpf_prog_array *array;
+	struct bpf_prog **prog, *p;
+	unsigned long err = 0;
+	u32 i = 0, *ids;
+	bool nospc = false;
 
+	if (!cnt)
+		return 0;
+	/* Copy the complete zero-filled snapshot after dropping RCU. */
+	ids = kcalloc(cnt, sizeof(u32), GFP_USER);
+	if (!ids)
+		return -ENOMEM;
 	rcu_read_lock();
-	prog = rcu_dereference(progs)->progs;
-	for (; *prog; prog++) {
-		id = (*prog)->aux->id;
-		if (copy_to_user(prog_ids + i, &id, sizeof(id))) {
-			rcu_read_unlock();
-			return -EFAULT;
-		}
-		if (++i == cnt) {
-			prog++;
-			break;
+	array = rcu_dereference(progs);
+	if (array) {
+		for (prog = array->progs; (p = READ_ONCE(*prog)); prog++) {
+			if (p == &dummy_bpf_prog.prog)
+				continue;
+			if (i == cnt) {
+				nospc = true;
+				break;
+			}
+			ids[i++] = p->aux->id;
 		}
 	}
 	rcu_read_unlock();
-	if (*prog)
+	err = copy_to_user(prog_ids, ids, cnt * sizeof(u32));
+	kfree(ids);
+	if (err)
+		return -EFAULT;
+	if (nospc)
 		return -ENOSPC;
 	return 0;
 }
