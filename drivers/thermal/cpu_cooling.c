@@ -767,7 +767,7 @@ static struct thermal_cooling_device_ops cpufreq_cooling_ops = {
 /* Notifier for cpufreq policy change */
 static struct notifier_block thermal_cpufreq_notifier_block = {
 	.notifier_call = cpufreq_thermal_notifier,
-	.priority = -INT_MAX,
+	.priority = INT_MIN,
 };
 
 static unsigned int find_next_max(struct cpufreq_frequency_table *table,
