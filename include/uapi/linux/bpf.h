@@ -141,6 +141,8 @@ enum bpf_attach_type {
 	BPF_CGROUP_INET_SOCK_CREATE,
 	BPF_CGROUP_INET4_BIND = 8,
 	BPF_CGROUP_INET6_BIND,
+	BPF_CGROUP_INET4_CONNECT,
+	BPF_CGROUP_INET6_CONNECT,
 	__MAX_BPF_ATTACH_TYPE
 };
 
@@ -372,6 +374,7 @@ union bpf_attr {
 		__u64		flags;
 	} batch;
 } __attribute__((aligned(8)));
+
 
 /* integer value in 'imm' field of BPF_CALL instruction selects which helper
  * function eBPF program intends to call
@@ -717,6 +720,7 @@ enum bpf_func_id {
 	 *     inside sk_buff is NULL
 	 */
 	BPF_FUNC_get_socket_uid,
+	BPF_FUNC_bind = 64,
 
 	/**
 	 * int bpf_skb_load_bytes_relative(skb, offset, to, len, start_header)
