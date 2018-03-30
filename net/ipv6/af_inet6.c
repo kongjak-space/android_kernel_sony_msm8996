@@ -895,6 +895,10 @@ static const struct ipv6_stub ipv6_stub_impl = {
 	.nd_tbl	= &nd_tbl,
 };
 
+static const struct ipv6_bpf_stub ipv6_bpf_stub_impl = {
+	.inet6_bind = __inet6_bind,
+};
+
 static int __init inet6_init(void)
 {
 	struct list_head *r;
@@ -1033,6 +1037,8 @@ static int __init inet6_init(void)
 	if (err)
 		goto sysctl_fail;
 #endif
+	smp_wmb();
+	WRITE_ONCE(ipv6_bpf_stub, &ipv6_bpf_stub_impl);
 out:
 	return err;
 
