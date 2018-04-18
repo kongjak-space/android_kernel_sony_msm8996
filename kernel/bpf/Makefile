@@ -7,6 +7,7 @@ obj-$(CONFIG_BPF_SYSCALL) += ringbuf.o
 ifeq ($(CONFIG_NET),y)
 obj-$(CONFIG_BPF_SYSCALL) += devmap.o
 endif
+obj-$(CONFIG_BPF_SYSCALL) += btf.o
 ifeq ($(CONFIG_PERF_EVENTS),y)
 obj-$(CONFIG_BPF_SYSCALL) += stackmap.o
 endif
