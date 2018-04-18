@@ -8,6 +8,7 @@
 
 struct btf;
 struct btf_type;
+union bpf_attr;
 
 extern const struct file_operations btf_fops;
 

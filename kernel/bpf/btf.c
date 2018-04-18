@@ -10,6 +10,8 @@
 #include <linux/slab.h>
 #include <linux/mm.h>
 #include <linux/refcount.h>
+#include <linux/anon_inodes.h>
+#include <linux/file.h>
 #include <linux/uaccess.h>
 #include <linux/kernel.h>
 #include <linux/bpf_verifier.h>
@@ -193,6 +195,7 @@ struct btf {
 	u32 nr_types;
 	u32 types_size;
 	u32 data_size;
+	refcount_t refcnt;
 };
 
 enum verifier_phase {
@@ -605,6 +608,17 @@ static void btf_free(struct btf *btf)
 	kvfree(btf->resolved_ids);
 	kvfree(btf->data);
 	kfree(btf);
+}
+
+static void btf_get(struct btf *btf)
+{
+	refcount_inc(&btf->refcnt);
+}
+
+void btf_put(struct btf *btf)
+{
+	if (btf && refcount_dec_and_test(&btf->refcnt))
+		btf_free(btf);
 }
 
 static int env_resolve_init(struct btf_verifier_env *env)
