@@ -1018,6 +1018,13 @@ Second step starts from the first insn and descends all possible paths.
 It simulates execution of every insn and observes the state change of
 registers and stack.
 
+For scalar registers, constant 64-bit arithmetic right shifts propagate
+signed bounds and tracked known/unknown bits. This preserves sign-extension
+information instead of treating every arithmetic shift result as unknown.
+For example, masking a scalar with 1, shifting it left by 32, then arithmetic
+shifting it right by 32 still produces only 0 or 1. Program-type return-value
+restrictions continue to be checked against the resulting bounds.
+
 At the start of the program the register R1 contains a pointer to context
 and has type PTR_TO_CTX.
 If verifier sees an insn that does R2=R1, then R2 has now type
