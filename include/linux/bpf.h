@@ -479,6 +479,8 @@ int bpf_fd_array_map_update_elem(struct bpf_map *map, struct file *map_file,
 void bpf_fd_array_map_clear(struct bpf_map *map);
 
 int bpf_get_file_flag(int flags);
+int bpf_check_uarg_tail_zero(void __user *uaddr, size_t expected_size,
+			     size_t actual_size);
 
 /* memcpy that is used with 8-byte aligned pointers, power-of-8 size and
  * forced to use 'long' read/writes to try to atomically copy long counters.
