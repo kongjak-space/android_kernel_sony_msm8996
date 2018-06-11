@@ -8,6 +8,7 @@
 #include <linux/mmdebug.h>
 #include <linux/gfp.h>
 #include <linux/bug.h>
+#include <linux/kernel.h>
 #include <linux/list.h>
 #include <linux/mmzone.h>
 #include <linux/rbtree.h>
@@ -442,6 +443,11 @@ static inline void *kvmalloc_array(size_t n, size_t size, gfp_t flags)
 		return NULL;
 
 	return kvmalloc(n * size, flags);
+}
+
+static inline void *kvcalloc(size_t n, size_t size, gfp_t flags)
+{
+	return kvmalloc_array(n, size, flags | __GFP_ZERO);
 }
 
 extern void kvfree(const void *addr);
