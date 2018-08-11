@@ -18,6 +18,7 @@ struct bpf_map;
 struct poll_table_struct;
 struct vm_area_struct;
 struct btf;
+struct btf_type;
 
 /* map is generic key/value storage optionally accesible by eBPF programs */
 struct bpf_map_ops {
@@ -40,8 +41,9 @@ struct bpf_map_ops {
 	int (*map_mmap)(struct bpf_map *map, struct vm_area_struct *vma);
 	unsigned int (*map_poll)(struct bpf_map *map, struct file *file,
 				 struct poll_table_struct *pts);
-	int (*map_check_btf)(const struct bpf_map *map, const struct btf *btf,
-			     u32 key_type_id, u32 value_type_id);
+	int (*map_check_btf)(const struct bpf_map *map,
+			     const struct btf_type *key_type,
+			     const struct btf_type *value_type);
 };
 
 struct bpf_map {
@@ -79,6 +81,10 @@ struct bpf_map_type_list {
 	const struct bpf_map_ops *ops;
 	enum bpf_map_type type;
 };
+
+int map_check_no_btf(const struct bpf_map *map,
+		     const struct btf_type *key_type,
+		     const struct btf_type *value_type);
 
 /* function argument constraints */
 enum bpf_arg_type {
