@@ -1110,6 +1110,13 @@ The maps are accessed from user space via BPF syscall, which has commands:
   using attr->map_type, attr->key_size, attr->value_size, attr->max_entries
   returns process-local file descriptor or negative error
 
+  BTF key/value metadata is associated only when BTF type IDs are requested.
+  A loader may supply an object-wide attr->btf_fd with both type IDs zero;
+  the unused descriptor is ignored, not attached to the map or retained.
+  This permits maps without key/value BTF types, including ring buffers.
+  When type IDs are supplied, the normal type/size checks and BTF reference
+  lifetime rules still apply. Map-specific allocation constraints are unchanged.
+
 - lookup key in a given map
   err = bpf(BPF_MAP_LOOKUP_ELEM, union bpf_attr *attr, u32 size)
   using attr->map_fd, attr->key, attr->value

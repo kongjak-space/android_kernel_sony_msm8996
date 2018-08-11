@@ -524,6 +524,9 @@ static int map_create(union bpf_attr *attr)
 	    attr->numa_node || attr->map_ifindex ||
 	    memchr_inv(attr->map_name, 0, sizeof(attr->map_name)))
 		return -EINVAL;
+	/* A BTF fd alone requests no key/value type association. */
+	if (!!attr->btf_key_type_id != !!attr->btf_value_type_id)
+		return -EINVAL;
 
 	f_flags = bpf_get_file_flag(attr->map_flags);
 	if (f_flags < 0)
