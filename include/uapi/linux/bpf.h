@@ -829,6 +829,7 @@ struct __sk_buff {
 	/* ... here. */
 
 	__u32 data_meta;
+	struct bpf_flow_keys *flow_keys;
 };
 
 struct bpf_tunnel_key {
@@ -1016,4 +1017,5 @@ struct bpf_line_info {
 	__u32	line_off;
 	__u32	line_col;
 };
+
 #endif /* _UAPI__LINUX_BPF_H__ */
