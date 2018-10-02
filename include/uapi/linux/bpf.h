@@ -731,6 +731,9 @@ enum bpf_func_id {
 	 *     Return: 0 on success, negative error with a cleared buffer otherwise.
 	 */
 	BPF_FUNC_skb_load_bytes_relative = 68,
+	BPF_FUNC_sk_lookup_tcp = 84,
+	BPF_FUNC_sk_lookup_udp = 85,
+	BPF_FUNC_sk_release = 86,
 	BPF_FUNC_sk_fullsock = 95,
 
 	/**
@@ -873,6 +876,7 @@ struct bpf_sock {
 	__u32 dst_ip6[4];
 	__u32 state;
 };
+
 
 /* User return codes for XDP prog type.
  * A valid XDP program must return one of these defined values. All other
