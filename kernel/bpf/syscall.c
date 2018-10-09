@@ -741,7 +741,12 @@ static int map_lookup_elem(union bpf_attr *attr)
 			ptr = map->ops->map_lookup_elem_sys_only(map, key);
 		else
 			ptr = map->ops->map_lookup_elem(map, key);
-		if (ptr) {
+		if (IS_ERR(ptr)) {
+			err = PTR_ERR(ptr);
+		} else if (!ptr) {
+			err = -ENOENT;
+		} else {
+			err = 0;
 			if (attr->flags & BPF_F_LOCK)
 				copy_map_value_locked(map, value, ptr, true);
 			else
@@ -749,7 +754,6 @@ static int map_lookup_elem(union bpf_attr *attr)
 			check_and_init_map_lock(map, value);
 		}
 		rcu_read_unlock();
-		err = ptr ? 0 : -ENOENT;
 	}
 
 	if (err)
