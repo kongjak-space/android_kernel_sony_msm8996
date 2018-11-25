@@ -290,7 +290,8 @@ struct bpf_prog_aux {
 	void *security;
 #endif
 	struct btf *btf;
-	u32 type_id; /* type id for this prog/func */
+	struct bpf_func_info *func_info;
+	u32 func_info_cnt;
 	union {
 		struct work_struct work;
 		struct rcu_head	rcu;
