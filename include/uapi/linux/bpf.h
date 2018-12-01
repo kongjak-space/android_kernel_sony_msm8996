@@ -790,11 +790,13 @@ enum bpf_hdr_start_off {
 	BPF_HDR_START_NET,
 };
 
+
 #define __bpf_md_ptr(type, name)	\
 union {					\
 	type name;			\
 	__u64 :64;			\
 } __attribute__((aligned(8)))
+
 /* user accessible mirror of in-kernel sk_buff.
  * new fields can only be added to the end of this structure
  */
@@ -829,7 +831,7 @@ struct __sk_buff {
 	/* ... here. */
 
 	__u32 data_meta;
-	struct bpf_flow_keys *flow_keys;
+	__bpf_md_ptr(struct bpf_flow_keys *, flow_keys);
 	__u64 tstamp;
 	__u32 wire_len;
 };
@@ -891,6 +893,7 @@ struct bpf_sock_tuple {
 		} ipv6;
 	};
 };
+
 
 
 
