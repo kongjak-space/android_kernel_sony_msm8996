@@ -291,7 +291,10 @@ struct bpf_prog_aux {
 #endif
 	struct btf *btf;
 	struct bpf_func_info *func_info;
+	/* Validated source records; insn_off tracks translated instructions. */
+	struct bpf_line_info *linfo;
 	u32 func_info_cnt;
+	u32 nr_linfo;
 	union {
 		struct work_struct work;
 		struct rcu_head	rcu;
