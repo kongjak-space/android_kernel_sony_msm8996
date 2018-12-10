@@ -303,6 +303,7 @@ static void array_map_free(struct bpf_map *map)
 }
 
 static int array_map_check_btf(const struct bpf_map *map,
+			       const struct btf *btf,
 			       const struct btf_type *key_type,
 			       const struct btf_type *value_type)
 {

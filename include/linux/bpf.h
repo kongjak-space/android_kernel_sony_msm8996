@@ -44,6 +44,7 @@ struct bpf_map_ops {
 	unsigned int (*map_poll)(struct bpf_map *map, struct file *file,
 				 struct poll_table_struct *pts);
 	int (*map_check_btf)(const struct bpf_map *map,
+			     const struct btf *btf,
 			     const struct btf_type *key_type,
 			     const struct btf_type *value_type);
 	int (*map_mmap)(struct bpf_map *map, struct vm_area_struct *vma);
@@ -117,6 +118,7 @@ struct bpf_map_type_list {
 };
 
 int map_check_no_btf(const struct bpf_map *map,
+		     const struct btf *btf,
 		     const struct btf_type *key_type,
 		     const struct btf_type *value_type);
 

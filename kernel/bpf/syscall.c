@@ -396,6 +396,7 @@ int bpf_get_file_flag(int flags)
 		   sizeof(attr->CMD##_LAST_FIELD)) != NULL
 
 int map_check_no_btf(const struct bpf_map *map,
+		     const struct btf *btf,
 		     const struct btf_type *key_type,
 		     const struct btf_type *value_type)
 {
@@ -433,7 +434,7 @@ static int map_check_btf(struct bpf_map *map, const struct btf *btf,
 	}
 
 	if (map->ops->map_check_btf)
-		ret = map->ops->map_check_btf(map, key_type, value_type);
+		ret = map->ops->map_check_btf(map, btf, key_type, value_type);
 
 	return ret;
 }
