@@ -1862,15 +1862,15 @@ static int set_info_rec_size(struct bpf_prog_info *info)
 	 * _rec_size back to the info.
 	 */
 
-	if ((info->func_info_cnt || info->func_info_rec_size) &&
+	if ((info->nr_func_info || info->func_info_rec_size) &&
 	    info->func_info_rec_size != sizeof(struct bpf_func_info))
 		return -EINVAL;
 
-	if ((info->line_info_cnt || info->line_info_rec_size) &&
+	if ((info->nr_line_info || info->line_info_rec_size) &&
 	    info->line_info_rec_size != sizeof(struct bpf_line_info))
 		return -EINVAL;
 
-	if ((info->jited_line_info_cnt || info->jited_line_info_rec_size) &&
+	if ((info->nr_jited_line_info || info->jited_line_info_rec_size) &&
 	    info->jited_line_info_rec_size != sizeof(__u64))
 		return -EINVAL;
 
@@ -1915,9 +1915,9 @@ static int bpf_prog_get_info_by_fd(struct file *file, struct bpf_prog *prog,
 		info.xlated_prog_len = 0;
 		info.nr_jited_ksyms = 0;
 		info.nr_jited_func_lens = 0;
-		info.func_info_cnt = 0;
-		info.line_info_cnt = 0;
-		info.jited_line_info_cnt = 0;
+		info.nr_func_info = 0;
+		info.nr_line_info = 0;
+		info.nr_jited_line_info = 0;
 		goto done;
 	}
 
@@ -1999,32 +1999,32 @@ static int bpf_prog_get_info_by_fd(struct file *file, struct bpf_prog *prog,
 		}
 	}
 
-	ulen = info.func_info_cnt;
-	info.func_info_cnt = prog->aux->func_info_cnt;
-	if (info.func_info_cnt && ulen) {
+	ulen = info.nr_func_info;
+	info.nr_func_info = prog->aux->func_info_cnt;
+	if (info.nr_func_info && ulen) {
 		char __user *user_finfo;
 
 		user_finfo = u64_to_user_ptr(info.func_info);
-		ulen = min_t(u32, info.func_info_cnt, ulen);
+		ulen = min_t(u32, info.nr_func_info, ulen);
 		if (copy_to_user(user_finfo, prog->aux->func_info,
 				 info.func_info_rec_size * ulen))
 			return -EFAULT;
 	}
 
-	ulen = info.line_info_cnt;
-	info.line_info_cnt = prog->aux->nr_linfo;
-	if (info.line_info_cnt && ulen) {
+	ulen = info.nr_line_info;
+	info.nr_line_info = prog->aux->nr_linfo;
+	if (info.nr_line_info && ulen) {
 		__u8 __user *user_linfo;
 
 		user_linfo = u64_to_user_ptr(info.line_info);
-		ulen = min_t(u32, info.line_info_cnt, ulen);
+		ulen = min_t(u32, info.nr_line_info, ulen);
 		if (copy_to_user(user_linfo, prog->aux->linfo,
 				 info.line_info_rec_size * ulen))
 			return -EFAULT;
 	}
 
 	/* This architecture does not provide source-line JIT annotations. */
-	info.jited_line_info_cnt = 0;
+	info.nr_jited_line_info = 0;
 	info.jited_line_info = 0;
 
 done:
