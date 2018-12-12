@@ -1870,6 +1870,7 @@ static int bpf_prog_get_info_by_fd(struct file *file, struct bpf_prog *prog,
 
 	info.type = prog->type;
 	info.id = prog->aux->id;
+	info.btf_id = prog->aux->btf ? btf_id(prog->aux->btf) : 0;
 
 	memcpy(info.tag, prog->tag, sizeof(prog->tag));
 	if ((info.func_info_cnt || info.func_info_rec_size) &&
@@ -1965,23 +1966,16 @@ static int bpf_prog_get_info_by_fd(struct file *file, struct bpf_prog *prog,
 		}
 	}
 
-	if (prog->aux->btf)
-		info.btf_id = btf_id(prog->aux->btf);
-
 	ulen = info.func_info_cnt;
 	info.func_info_cnt = prog->aux->func_info_cnt;
 	if (info.func_info_cnt && ulen) {
-		if (bpf_dump_raw_ok(file->f_cred)) {
-			char __user *user_finfo;
+		char __user *user_finfo;
 
-			user_finfo = u64_to_user_ptr(info.func_info);
-			ulen = min_t(u32, info.func_info_cnt, ulen);
-			if (copy_to_user(user_finfo, prog->aux->func_info,
-					 info.func_info_rec_size * ulen))
-				return -EFAULT;
-		} else {
-			info.func_info = 0;
-		}
+		user_finfo = u64_to_user_ptr(info.func_info);
+		ulen = min_t(u32, info.func_info_cnt, ulen);
+		if (copy_to_user(user_finfo, prog->aux->func_info,
+				 info.func_info_rec_size * ulen))
+			return -EFAULT;
 	}
 
 done:
