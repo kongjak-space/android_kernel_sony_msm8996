@@ -676,6 +676,9 @@ static struct htab_elem *alloc_htab_elem(struct bpf_htab *htab, void *key,
 					GFP_ATOMIC | __GFP_NOWARN);
 			if (!l_new)
 				return ERR_PTR(-ENOMEM);
+			if (!percpu)
+				check_and_init_map_lock(&htab->map,
+					l_new->key + round_up(key_size, 8));
 		}
 	}
 
@@ -716,7 +719,8 @@ static struct htab_elem *alloc_htab_elem(struct bpf_htab *htab, void *key,
 		if (!prealloc)
 			htab_elem_set_ptr(l_new, key_size, pptr);
 	} else {
-		memcpy(l_new->key + round_up(key_size, 8), value, size);
+		copy_map_value(&htab->map,
+			       l_new->key + round_up(key_size, 8), value);
 	}
 
 	l_new->hash = hash;
