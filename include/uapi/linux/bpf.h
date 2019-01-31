@@ -813,4 +813,7 @@ struct bpf_btf_info {
 	__u32 id;
 } __attribute__((aligned(8)));
 
+struct bpf_spin_lock {
+	__u32 val;
+};
 #endif /* _UAPI__LINUX_BPF_H__ */
