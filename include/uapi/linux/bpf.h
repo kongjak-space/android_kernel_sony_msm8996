@@ -741,6 +741,8 @@ enum bpf_func_id {
 	BPF_FUNC_sk_lookup_tcp = 84,
 	BPF_FUNC_sk_lookup_udp = 85,
 	BPF_FUNC_sk_release = 86,
+	BPF_FUNC_spin_lock = 93,
+	BPF_FUNC_spin_unlock = 94,
 	BPF_FUNC_sk_fullsock = 95,
 
 	/**
