@@ -2318,7 +2318,6 @@ static int bpf_skb_net_shrink(struct sk_buff *skb, u32 len_diff)
 
 static int bpf_skb_adjust_net(struct sk_buff *skb, s32 len_diff)
 {
-	bool trans_same = skb->transport_header == skb->network_header;
 	u32 len_cur, len_diff_abs = abs(len_diff);
 	u32 len_min = bpf_skb_net_base_len(skb);
 	u32 len_max = SKB_MAX_ALLOC;
@@ -2333,8 +2332,6 @@ static int bpf_skb_adjust_net(struct sk_buff *skb, s32 len_diff)
 		return -ENOTSUPP;
 
 	len_cur = skb->len - skb_network_offset(skb);
-	if (skb_transport_header_was_set(skb) && !trans_same)
-		len_cur = skb_network_header_len(skb);
 	if ((shrink && (len_diff_abs >= len_cur ||
 			len_cur - len_diff_abs < len_min)) ||
 	    (!shrink && (skb->len + len_diff_abs > len_max &&
