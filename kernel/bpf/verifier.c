@@ -31,14 +31,14 @@
  *
  * The first pass is depth-first-search to check that the program is a DAG.
  * It rejects the following programs:
- * - larger than BPF_MAXINSNS insns
+ * - larger than the applicable privileged/unprivileged instruction limit
  * - if loop is present (detected via back-edge)
  * - unreachable insns exist (shouldn't be a forest. program = one function)
  * - out of bounds or malformed jumps
  * The second pass is all possible path descent from the 1st insn.
- * Since it's analyzing all pathes through the program, the length of the
- * analysis is limited to 32k insn, which may be hit even if total number of
- * insn is less then 4K, but there are too many branches that change stack/regs.
+ * Since all paths are analyzed, verification work is bounded separately from
+ * input length: 1M processed insns for privileged loaders, 98304 otherwise.
+ * Programs with many branches can exhaust this budget at smaller input sizes.
  * Number of 'branches to be analyzed' is limited to 1k
  *
  * On entry to each instruction, each register has a type, and the instruction
@@ -7182,7 +7182,9 @@ int bpf_check(struct bpf_prog **prog, union bpf_attr *attr,
 	struct bpf_verifier_log *log;
 	int ret = -EINVAL;
 
-	if ((*prog)->len <= 0 || (*prog)->len > BPF_MAXINSNS)
+	if ((*prog)->len <= 0 ||
+	    (*prog)->len > (capable(CAP_SYS_ADMIN) ?
+			    BPF_COMPLEXITY_LIMIT_INSNS : BPF_MAXINSNS))
 		return -E2BIG;
 
 	/* 'struct bpf_verifier_env' can be global, but since it's not small,
