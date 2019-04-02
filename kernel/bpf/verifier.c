@@ -162,7 +162,6 @@ struct bpf_verifier_stack_elem {
 	struct bpf_verifier_stack_elem *next;
 };
 
-#define BPF_COMPLEXITY_LIMIT_INSNS	98304
 #define BPF_COMPLEXITY_LIMIT_STACK	1024
 
 struct bpf_call_arg_meta {
@@ -6222,6 +6221,8 @@ static int do_check(struct bpf_verifier_env *env)
 	struct bpf_insn *insns = env->prog->insnsi;
 	struct bpf_reg_state *regs;
 	int insn_cnt = env->prog->len, i;
+	u32 insn_limit = env->allow_ptr_leaks ?
+		BPF_COMPLEXITY_LIMIT_INSNS : BPF_COMPLEXITY_LIMIT_INSNS_UNPRIV;
 	int insn_processed = 0;
 	bool do_print_state = false;
 
@@ -6255,7 +6256,7 @@ static int do_check(struct bpf_verifier_env *env)
 		insn = &insns[env->insn_idx];
 		class = BPF_CLASS(insn->code);
 
-		if (++insn_processed > BPF_COMPLEXITY_LIMIT_INSNS) {
+		if (++insn_processed > insn_limit) {
 			verbose(env, "BPF program is too large. Proccessed %d insn\n",
 				insn_processed);
 			return -E2BIG;

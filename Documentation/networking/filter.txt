@@ -1025,6 +1025,17 @@ For example, masking a scalar with 1, shifting it left by 32, then arithmetic
 shifting it right by 32 still produces only 0 or 1. Program-type return-value
 restrictions continue to be checked against the resulting bounds.
 
+Program length and verification work have separate limits. Programs remain
+limited to 4096 input instructions. Analysis processes at most 1,000,000
+instructions for CAP_SYS_ADMIN loaders and 98,304 otherwise; repeated visits
+along different paths count toward this work budget. CFG termination,
+branch-stack and memory-safety checks are unchanged.
+
+Unhelpful cached states can be retired using their hit/miss history, but
+their storage remains alive until verification finishes because register
+and stack parentage chains may still reference them. Already-read immutable
+parent chains do not need repeated liveness marking.
+
 At the start of the program the register R1 contains a pointer to context
 and has type PTR_TO_CTX.
 If verifier sees an insn that does R2=R1, then R2 has now type
