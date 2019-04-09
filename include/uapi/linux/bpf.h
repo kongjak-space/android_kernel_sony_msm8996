@@ -93,6 +93,7 @@ enum bpf_cmd {
 	BPF_OBJ_GET_INFO_BY_FD,
 	BPF_BTF_LOAD = 18,
 	BPF_BTF_GET_FD_BY_ID,
+	BPF_MAP_FREEZE = 22,
 };
 
 enum bpf_map_type {
