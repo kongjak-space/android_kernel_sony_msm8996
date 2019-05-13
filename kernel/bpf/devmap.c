@@ -155,6 +155,8 @@ static void dev_map_free(struct bpf_map *map)
 
 	synchronize_rcu();
 
+	/* Make sure prior __dev_map_entry_free() have completed. */
+	rcu_barrier();
 
 
 	for (i = 0; i < dtab->map.max_entries; i++) {
