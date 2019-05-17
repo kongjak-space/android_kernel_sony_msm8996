@@ -2978,8 +2978,13 @@ __bpf_sk_lookup(struct bpf_sock_tuple *tuple, u32 len,
 		put_net(net);
 	}
 
-	if (sk)
+	if (sk) {
 		sk = sk_to_full_sk(sk);
+		if (!sk_fullsock(sk)) {
+			sock_gen_put(sk);
+			return 0;
+		}
+	}
 out:
 	return (unsigned long) sk;
 }
