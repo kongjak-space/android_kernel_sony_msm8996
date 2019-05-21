@@ -2955,7 +2955,13 @@ __bpf_sk_lookup(struct bpf_sock_tuple *tuple, u32 len,
 	u8 family = AF_UNSPEC;
 	struct net *net;
 
-	family = len == sizeof(tuple->ipv4) ? AF_INET : AF_INET6;
+	if (len == sizeof(tuple->ipv4))
+		family = AF_INET;
+	else if (len == sizeof(tuple->ipv6))
+		family = AF_INET6;
+	else
+		return 0;
+
 	if (unlikely(family == AF_UNSPEC || flags ||
 		     !((s32)netns_id < 0 || netns_id <= S32_MAX)))
 		goto out;
