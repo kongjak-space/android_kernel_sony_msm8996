@@ -649,8 +649,10 @@ static struct bpf_map *bpf_sk_storage_map_alloc(union bpf_attr *attr)
 	pages = round_up(cost, PAGE_SIZE) >> PAGE_SHIFT;
 
 	ret = bpf_map_precharge_memlock(pages);
-	if (ret < 0)
+	if (ret < 0) {
+		kfree(smap);
 		return ERR_PTR(ret);
+	}
 
 	smap->buckets = kcalloc(nbuckets, sizeof(*smap->buckets),
 				 GFP_USER | __GFP_NOWARN);
