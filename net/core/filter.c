@@ -3923,6 +3923,14 @@ static bool sock_addr_is_valid_access(int off, int size,
 	}
 
 	switch (off) {
+	case offsetof(struct bpf_sock_addr, sk):
+		if (type != BPF_READ)
+			return false;
+		if (size != sizeof(__u64))
+			return false;
+		info->reg_type = PTR_TO_SOCKET;
+		break;
+
 	case bpf_ctx_range(struct bpf_sock_addr, user_ip4):
 	case bpf_ctx_range_till(struct bpf_sock_addr, user_ip6[0], user_ip6[3]):
 	case bpf_ctx_range(struct bpf_sock_addr, msg_src_ip4):
@@ -4037,6 +4045,11 @@ static u32 sock_addr_convert_ctx_access(enum bpf_access_type type,
 	int off;
 
 	switch (si->off) {
+	case offsetof(struct bpf_sock_addr, sk):
+		*insn++ = BPF_LDX_MEM(BPF_FIELD_SIZEOF(struct bpf_sock_addr_kern, sk),
+				      si->dst_reg, si->src_reg,
+				      offsetof(struct bpf_sock_addr_kern, sk));
+		break;
 	case offsetof(struct bpf_sock_addr, user_family):
 		SOCK_ADDR_LOAD_NESTED_FIELD(struct bpf_sock_addr_kern,
 					    struct sockaddr, uaddr, sa_family);
