@@ -184,6 +184,20 @@ struct idpair {
 struct bpf_verifier_state {
 	/* call stack tracking */
 	struct bpf_func_state *frame[MAX_CALL_FRAMES];
+	struct bpf_verifier_state *parent;
+	/* Number of continuations still being explored. A cached state is
+	 * safe for ordinary pruning only when this reaches zero.
+	 *
+	 * New states start with one branch. Pushing another continuation
+	 * increments its cached parent's count. Reaching an exit or safely
+	 * pruning a continuation decrements counts through the parent chain
+	 * until an ancestor still has work left.
+	 *
+	 * A matching active state is a possible loop, not a proof of safety.
+	 * Exact register comparison plus states_equal detects infinite loops;
+	 * the processed-instruction budget bounds all other exploration.
+	 */
+	u32 branches;
 	u32 curframe;
 	u32 active_spin_lock;
 	bool speculative;
@@ -286,6 +300,8 @@ struct bpf_verifier_env {
 	u16 subprog_stack_depth[BPF_MAX_SUBPROGS + 1];
 	struct idpair idmap_scratch[BPF_ID_MAP_SIZE];
 	u32 subprog_cnt;
+	u32 prev_insn_processed, insn_processed;
+	u32 prev_jmps_processed, jmps_processed;
 };
 
 void bpf_verifier_vlog(struct bpf_verifier_log *log, const char *fmt,

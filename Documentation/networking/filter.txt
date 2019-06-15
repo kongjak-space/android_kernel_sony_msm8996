@@ -1010,13 +1010,24 @@ eBPF verifier
 -------------
 The safety of the eBPF program is determined in two steps.
 
-First step does DAG check to disallow loops and other CFG validation.
-In particular it will detect programs that have unreachable instructions.
-(though classic BPF checker allows them)
+First step validates the control-flow graph, rejecting out-of-range jumps,
+unreachable instructions and recursive calls. Unprivileged programs must
+remain acyclic. CAP_SYS_ADMIN loaders may submit loops, whose safety and
+termination must be established by the second step.
 
 Second step starts from the first insn and descends all possible paths.
 It simulates execution of every insn and observes the state change of
 registers and stack.
+
+For privileged loops the verifier simulates iterations and tracks how many
+continuations remain to be explored from each cached state. A state with
+outstanding continuations is never accepted as evidence for safe pruning.
+Matching active states undergo a stronger register/state comparison to
+detect infinite loops; the processed-instruction budget also bounds loops
+whose termination cannot be established quickly enough. Completed states
+can prune equivalent continuations. Live scalar bounds and known bits
+continue to be compared conservatively; no precision-relaxed scalar
+equivalence is introduced.
 
 For scalar registers, constant 64-bit arithmetic right shifts propagate
 signed bounds and tracked known/unknown bits. This preserves sign-extension
@@ -1029,8 +1040,8 @@ Program length and verification work have separate limits. CAP_SYS_ADMIN
 loaders may submit at most 1,000,000 input instructions; unprivileged loaders
 remain limited to 4096. Analysis processes at most 1,000,000 instructions
 for CAP_SYS_ADMIN loaders and 98,304 otherwise; repeated visits
-along different paths count toward this work budget. CFG termination,
-branch-stack and memory-safety checks are unchanged.
+along different paths and loop iterations count toward this work budget.
+Branch-stack and memory-safety checks are unchanged.
 
 Unhelpful cached states can be retired using their hit/miss history, but
 their storage remains alive until verification finishes because register
