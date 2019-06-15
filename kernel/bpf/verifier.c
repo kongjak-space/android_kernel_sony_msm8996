@@ -5862,6 +5862,8 @@ static void clean_live_states(struct bpf_verifier_env *env, int insn,
 		return;
 
 	while (sl != STATE_LIST_MARK) {
+		if (sl->state.branches)
+			goto next;
 		if (sl->state.curframe != cur->curframe)
 			goto next;
 		for (i = 0; i <= cur->curframe; i++)
