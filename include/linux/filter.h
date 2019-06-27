@@ -857,4 +857,15 @@ static inline int bpf_tell_extensions(void)
 }
 
 int copy_bpf_fprog_from_user(struct sock_fprog *dst, sockptr_t src, int len);
+struct bpf_sockopt_kern {
+	struct sock	*sk;
+	u8		*optval;
+	u8		*optval_end;
+	s32		level;
+	s32		optname;
+	s32		optlen;
+	s32		retval;
+};
+
+
 #endif /* __LINUX_FILTER_H__ */
