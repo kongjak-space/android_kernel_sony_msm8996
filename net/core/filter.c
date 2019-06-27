@@ -4440,6 +4440,13 @@ static struct bpf_prog_type_list cg_sock_addr_type __read_mostly = {
 };
 #endif
 
+#ifdef CONFIG_CGROUP_BPF
+static struct bpf_prog_type_list cg_sockopt_type __read_mostly = {
+	.ops = &cg_sockopt_verifier_ops,
+	.type = BPF_PROG_TYPE_CGROUP_SOCKOPT,
+};
+#endif
+
 static int __init register_sk_filter_ops(void)
 {
 	bpf_register_prog_type(&sk_filter_type);
@@ -4451,6 +4458,7 @@ static int __init register_sk_filter_ops(void)
 
 #ifdef CONFIG_CGROUP_BPF
 	bpf_register_prog_type(&cg_sock_addr_type);
+	bpf_register_prog_type(&cg_sockopt_type);
 #endif
 
 	return 0;
