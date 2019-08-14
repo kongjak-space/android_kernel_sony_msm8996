@@ -178,6 +178,7 @@ enum bpf_attach_type {
 #define BPF_F_LOCK	4 /* spin_lock-ed map_lookup/map_update */
 
 #define BPF_F_NO_PREALLOC	(1U << 0)
+#define BPF_F_CLONE (1U << 9)
 /* Instead of having one common LRU list in the
  * BPF_MAP_TYPE_LRU_[PERCPU_]HASH map, use a percpu LRU list
  * which can scale and perform better.
