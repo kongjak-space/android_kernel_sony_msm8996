@@ -21,8 +21,14 @@
 #ifndef __ASM_ATOMIC_LL_SC_H
 #define __ASM_ATOMIC_LL_SC_H
 
+#include <linux/stringify.h>
+
 #ifndef __ARM64_IN_ATOMIC_IMPL
 #error "please don't include this file directly"
+#endif
+
+#ifndef CONFIG_CC_HAS_K_CONSTRAINT
+#define K
 #endif
 
 /*
@@ -51,7 +57,7 @@ __LL_SC_PREFIX(atomic_##op(int i, atomic_t *v))				\
 "	stxr	%w1, %w0, %2\n"						\
 "	cbnz	%w1, 1b"						\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
-	: #constraint "r" (i));						\
+	: __stringify(constraint) "r" (i));				\
 }									\
 __LL_SC_EXPORT(atomic_##op);
 
@@ -70,7 +76,7 @@ __LL_SC_PREFIX(atomic_##op##_return##name(int i, atomic_t *v))		\
 "	cbnz	%w1, 1b\n"						\
 "	" #mb								\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
-	: #constraint "r" (i)						\
+	: __stringify(constraint) "r" (i)				\
 	: cl);								\
 									\
 	return result;							\
@@ -90,10 +96,10 @@ __LL_SC_EXPORT(atomic_##op##_return##name);
 ATOMIC_OPS_RLX(add, add, I)
 ATOMIC_OPS_RLX(sub, sub, J)
 
-ATOMIC_OP(and, and, )
+ATOMIC_OP(and, and, K)
 ATOMIC_OP(andnot, bic, )
-ATOMIC_OP(or, orr, )
-ATOMIC_OP(xor, eor, )
+ATOMIC_OP(or, orr, K)
+ATOMIC_OP(xor, eor, K)
 
 #undef ATOMIC_OPS_RLX
 #undef ATOMIC_OPS
@@ -114,7 +120,7 @@ __LL_SC_PREFIX(atomic64_##op(long i, atomic64_t *v))			\
 "	stxr	%w1, %0, %2\n"						\
 "	cbnz	%w1, 1b"						\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
-	: #constraint "r" (i));						\
+	: __stringify(constraint) "r" (i));				\
 }									\
 __LL_SC_EXPORT(atomic64_##op);
 
@@ -133,7 +139,7 @@ __LL_SC_PREFIX(atomic64_##op##_return##name(long i, atomic64_t *v))	\
 "	cbnz	%w1, 1b\n"						\
 "	" #mb								\
 	: "=&r" (result), "=&r" (tmp), "+Q" (v->counter)		\
-	: #constraint "r" (i)						\
+	: __stringify(constraint) "r" (i)				\
 	: cl);								\
 									\
 	return result;							\
@@ -206,29 +212,29 @@ __LL_SC_PREFIX(__cmpxchg_case_##name(volatile void *ptr,		\
 	"2:"								\
 	: [tmp] "=&r" (tmp), [oldval] "=&r" (oldval),			\
 	  [v] "+Q" (*(unsigned long *)ptr)				\
-	: [old] #constraint "r" (old), [new] "r" (new)			\
+	: [old] __stringify(constraint) "r" (old), [new] "r" (new)	\
 	: cl);								\
 									\
 	return oldval;							\
 }									\
 __LL_SC_EXPORT(__cmpxchg_case_##name);
 
-/* Older GCC mishandles the 32-bit K constraint; use registers here. */
-__CMPXCHG_CASE(w, b,     1,        ,  ,  ,         , )
-__CMPXCHG_CASE(w, h,     2,        ,  ,  ,         , )
-__CMPXCHG_CASE(w,  ,     4,        ,  ,  ,         , )
+/* K is enabled only when the compiler rejects its invalid all-ones case. */
+__CMPXCHG_CASE(w, b,     1,        ,  ,  ,         , K)
+__CMPXCHG_CASE(w, h,     2,        ,  ,  ,         , K)
+__CMPXCHG_CASE(w,  ,     4,        ,  ,  ,         , K)
 __CMPXCHG_CASE( ,  ,     8,        ,  ,  ,         , L)
-__CMPXCHG_CASE(w, b, acq_1,        , a,  , "memory", )
-__CMPXCHG_CASE(w, h, acq_2,        , a,  , "memory", )
-__CMPXCHG_CASE(w,  , acq_4,        , a,  , "memory", )
+__CMPXCHG_CASE(w, b, acq_1,        , a,  , "memory", K)
+__CMPXCHG_CASE(w, h, acq_2,        , a,  , "memory", K)
+__CMPXCHG_CASE(w,  , acq_4,        , a,  , "memory", K)
 __CMPXCHG_CASE( ,  , acq_8,        , a,  , "memory", L)
-__CMPXCHG_CASE(w, b, rel_1,        ,  , l, "memory", )
-__CMPXCHG_CASE(w, h, rel_2,        ,  , l, "memory", )
-__CMPXCHG_CASE(w,  , rel_4,        ,  , l, "memory", )
+__CMPXCHG_CASE(w, b, rel_1,        ,  , l, "memory", K)
+__CMPXCHG_CASE(w, h, rel_2,        ,  , l, "memory", K)
+__CMPXCHG_CASE(w,  , rel_4,        ,  , l, "memory", K)
 __CMPXCHG_CASE( ,  , rel_8,        ,  , l, "memory", L)
-__CMPXCHG_CASE(w, b,  mb_1, dmb ish,  , l, "memory", )
-__CMPXCHG_CASE(w, h,  mb_2, dmb ish,  , l, "memory", )
-__CMPXCHG_CASE(w,  ,  mb_4, dmb ish,  , l, "memory", )
+__CMPXCHG_CASE(w, b,  mb_1, dmb ish,  , l, "memory", K)
+__CMPXCHG_CASE(w, h,  mb_2, dmb ish,  , l, "memory", K)
+__CMPXCHG_CASE(w,  ,  mb_4, dmb ish,  , l, "memory", K)
 __CMPXCHG_CASE( ,  ,  mb_8, dmb ish,  , l, "memory", L)
 
 #undef __CMPXCHG_CASE
@@ -266,5 +272,6 @@ __CMPXCHG_DBL(   ,        ,  ,         )
 __CMPXCHG_DBL(_mb, dmb ish, l, "memory")
 
 #undef __CMPXCHG_DBL
+#undef K
 
 #endif	/* __ASM_ATOMIC_LL_SC_H */
