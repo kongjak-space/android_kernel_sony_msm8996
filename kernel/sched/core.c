@@ -3024,8 +3024,10 @@ context_switch(struct rq *rq, struct task_struct *prev,
 		next->active_mm = oldmm;
 		atomic_inc(&oldmm->mm_count);
 		enter_lazy_tlb(oldmm, next);
-	} else
+	} else {
+		membarrier_switch_mm(rq, oldmm, mm);
 		switch_mm_irqs_off(oldmm, mm, next);
+	}
 
 	if (!prev->mm) {
 		prev->active_mm = NULL;
@@ -3604,6 +3606,7 @@ static void __sched notrace __schedule(bool preempt)
 	 *
 	 * The membarrier system call requires a full memory barrier
 	 * after coming from user-space, before storing to rq->curr.
+	 * ARM64's 4.4 smp_mb__before_spinlock() below is a full smp_mb().
 	 */
 	smp_mb__before_spinlock();
 	raw_spin_lock(&rq->lock);

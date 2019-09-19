@@ -415,6 +415,10 @@ struct mm_struct {
 	unsigned long task_size;		/* size of task vm space */
 	unsigned long highest_vm_end;		/* highest vma end address */
 	pgd_t * pgd;
+#ifdef CONFIG_MEMBARRIER
+	/* Kept near pgd for the scheduler's MM transition cache line. */
+	atomic_t membarrier_state;
+#endif
 	atomic_t mm_users;			/* How many users with user space? */
 	atomic_t mm_count;			/* How many references to "struct mm_struct" (users count as 1) */
 	atomic_long_t nr_ptes;			/* PTE page table pages */
