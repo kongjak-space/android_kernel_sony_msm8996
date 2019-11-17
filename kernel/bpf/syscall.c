@@ -23,6 +23,8 @@
 #include <linux/kernel.h>
 #include <linux/idr.h>
 #include <linux/poll.h>
+#include <linux/mm.h>
+#include <asm/shmparam.h>
 
 #define BPF_OBJ_FLAG_MASK   (BPF_F_RDONLY | BPF_F_WRONLY)
 
@@ -138,8 +140,13 @@ void *bpf_map_area_alloc(size_t size)
 
 void *bpf_map_area_mmapable_alloc(size_t size)
 {
-	BUG_ON(!PAGE_ALIGNED(size));
-	return vmalloc_user(size);
+	if (!PAGE_ALIGNED(size))
+		return NULL;
+
+	return __vmalloc_node_range(size, SHMLBA, VMALLOC_START, VMALLOC_END,
+			GFP_KERNEL | __GFP_NOWARN | __GFP_NORETRY | __GFP_ZERO,
+			PAGE_KERNEL, VM_USERMAP, NUMA_NO_NODE,
+			__builtin_return_address(0));
 }
 
 void bpf_map_area_free(void *area)
