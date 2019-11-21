@@ -2,48 +2,9 @@
 /* Copyright (c) 2017 Covalent IO, Inc. http://covalent.io
  */
 
-/* Devmaps primary use is as a backend map for XDP BPF helper call
- * bpf_redirect_map(). Because XDP is mostly concerned with performance we
- * spent some effort to ensure the datapath with redirect maps does not use
- * any locking. This is a quick note on the details.
- *
- * We have three possible paths to get into the devmap control plane bpf
- * syscalls, bpf programs, and driver side xmit/flush operations. A bpf syscall
- * will invoke an update, delete, or lookup operation. To ensure updates and
- * deletes appear atomic from the datapath side xchg() is used to modify the
- * netdev_map array. Then because the datapath does a lookup into the netdev_map
- * array (read-only) from an RCU critical section we use call_rcu() to wait for
- * an rcu grace period before free'ing the old data structures. This ensures the
- * datapath always has a valid copy. However, the datapath does a "flush"
- * operation that pushes any pending packets in the driver outside the RCU
- * critical section. Each bpf_dtab_netdev tracks these pending operations using
- * an atomic per-cpu bitmap. The bpf_dtab_netdev object will not be destroyed
- * until all bits are cleared indicating outstanding flush operations have
- * completed.
- *
- * BPF syscalls may race with BPF program calls on any of the update, delete
- * or lookup operations. As noted above the xchg() operation also keep the
- * netdev_map consistent in this case. From the devmap side BPF programs
- * calling into these operations are the same as multiple user space threads
- * making system calls.
- *
- * Finally, any of the above may race with a netdev_unregister notifier. The
- * unregister notifier must search for net devices in the map structure that
- * contain a reference to the net device and remove them. This is a two step
- * process (a) dereference the bpf_dtab_netdev object in netdev_map and (b)
- * check to see if the ifindex is the same as the net_device being removed.
- * When removing the dev a cmpxchg() is used to ensure the correct dev is
- * removed, in the case of a concurrent update or delete operation it is
- * possible that the initially referenced dev is no longer in the map. As the
- * notifier hook walks the map we know that new dev references can not be
- * added by the user because core infrastructure ensures dev_get_by_index()
- * calls will fail at this point.
- *
- * The devmap_hash type is a map type which interprets keys as ifindexes and
- * indexes these using a hashmap. This allows maps that use ifindex as key to be
- * densely packed instead of having holes in the lookup array for unused
- * ifindexes. The setup and packet enqueue/send code is shared between the two
- * types of devmap; only the lookup and insertion is different.
+/* Device-reference maps retain upstream RCU ownership and notifier cleanup.
+ * The frozen map-only interface has no redirect or transmit helper.
+ * Array slots use xchg; hash membership uses index_lock.
  */
 #include <linux/bpf.h>
 #include <linux/capability.h>
@@ -70,8 +31,7 @@ struct bpf_dtab_netdev {
 
 struct bpf_dtab {
 	struct bpf_map map;
-	struct bpf_dtab_netdev **netdev_map;
-
+	struct bpf_dtab_netdev **netdev_map; /* DEVMAP type only */
 	struct list_head list;
 
 	/* these are only used for DEVMAP_HASH type maps */
@@ -97,6 +57,12 @@ static struct hlist_head *dev_map_create_hash(unsigned int entries)
 	return hash;
 }
 
+static inline struct hlist_head *dev_map_index_hash(struct bpf_dtab *dtab,
+						    u32 idx)
+{
+	return &dtab->dev_index_head[idx & (dtab->n_buckets - 1)];
+}
+
 static int dev_map_init_map(struct bpf_dtab *dtab, union bpf_attr *attr)
 {
 	int err;
@@ -120,8 +86,7 @@ static int dev_map_init_map(struct bpf_dtab *dtab, union bpf_attr *attr)
 	dtab->map.max_entries = attr->max_entries;
 	dtab->map.map_flags = attr->map_flags;
 
-	/* make sure page count doesn't overflow */
-	cost = (u64) dtab->map.max_entries * sizeof(struct bpf_dtab_netdev *);
+	cost = 0;
 
 	if (attr->map_type == BPF_MAP_TYPE_DEVMAP_HASH) {
 		dtab->n_buckets = roundup_pow_of_two(dtab->map.max_entries);
@@ -129,6 +94,8 @@ static int dev_map_init_map(struct bpf_dtab *dtab, union bpf_attr *attr)
 		if (!dtab->n_buckets) /* Overflow check */
 			return -EINVAL;
 		cost += (u64) sizeof(struct hlist_head) * dtab->n_buckets;
+	} else {
+		cost += (u64) dtab->map.max_entries * sizeof(struct bpf_dtab_netdev *);
 	}
 
 	if (cost >= U32_MAX - PAGE_SIZE)
@@ -138,24 +105,20 @@ static int dev_map_init_map(struct bpf_dtab *dtab, union bpf_attr *attr)
 	if (err)
 		return err;
 
-	dtab->netdev_map = bpf_map_area_alloc(dtab->map.max_entries *
-					      sizeof(struct bpf_dtab_netdev *));
-	if (!dtab->netdev_map)
-		return -ENOMEM;
-
 	if (attr->map_type == BPF_MAP_TYPE_DEVMAP_HASH) {
 		dtab->dev_index_head = dev_map_create_hash(dtab->n_buckets);
 		if (!dtab->dev_index_head)
-			goto free_map_area;
+			return -ENOMEM;
 
 		spin_lock_init(&dtab->index_lock);
+	} else {
+		dtab->netdev_map = bpf_map_area_alloc(cost);
+		if (!dtab->netdev_map)
+			return -ENOMEM;
 	}
 
 	return 0;
 
-free_map_area:
-	bpf_map_area_free(dtab->netdev_map);
-	return -ENOMEM;
 }
 
 static struct bpf_map *dev_map_alloc(union bpf_attr *attr)
@@ -186,15 +149,9 @@ static struct bpf_map *dev_map_alloc(union bpf_attr *attr)
 static void dev_map_free(struct bpf_map *map)
 {
 	struct bpf_dtab *dtab = container_of(map, struct bpf_dtab, map);
-	int i;
+	u32 i;
 
-	/* At this point bpf_prog->aux->refcnt == 0 and this map->refcnt == 0,
-	 * so the programs (can be more than one that used this map) were
-	 * disconnected from events. Wait for outstanding critical sections in
-	 * these programs to complete. The rcu critical section only guarantees
-	 * no further reads against netdev_map. It does __not__ ensure pending
-	 * flush operations (if any) are complete.
-	 */
+	/* Disconnect notifier readers before releasing device references. */
 
 	spin_lock(&dev_map_lock);
 	list_del_rcu(&dtab->list);
@@ -206,22 +163,36 @@ static void dev_map_free(struct bpf_map *map)
 	rcu_barrier();
 
 
-	for (i = 0; i < dtab->map.max_entries; i++) {
-		struct bpf_dtab_netdev *dev;
+	if (dtab->map.map_type == BPF_MAP_TYPE_DEVMAP_HASH) {
+		for (i = 0; i < dtab->n_buckets; i++) {
+			struct bpf_dtab_netdev *dev;
+			struct hlist_head *head;
+			struct hlist_node *next;
 
-		dev = dtab->netdev_map[i];
-		if (!dev)
-			continue;
+			head = dev_map_index_hash(dtab, i);
 
-		dev_put(dev->dev);
-		kfree(dev);
+			hlist_for_each_entry_safe(dev, next, head, index_hlist) {
+				hlist_del_rcu(&dev->index_hlist);
+				dev_put(dev->dev);
+				kfree(dev);
+			}
+		}
+
+		bpf_map_area_free(dtab->dev_index_head);
+	} else {
+		for (i = 0; i < dtab->map.max_entries; i++) {
+			struct bpf_dtab_netdev *dev;
+
+			dev = dtab->netdev_map[i];
+			if (!dev)
+				continue;
+
+			dev_put(dev->dev);
+			kfree(dev);
+		}
+
+		bpf_map_area_free(dtab->netdev_map);
 	}
-
-	/* At this point bpf program is detached and all pending operations
-	 * _must_ be complete
-	 */
-	bpf_map_area_free(dtab->netdev_map);
-	bpf_map_area_free(dtab->dev_index_head);
 	kfree(dtab);
 }
 
@@ -240,12 +211,6 @@ static int dev_map_get_next_key(struct bpf_map *map, void *key, void *next_key)
 		return -ENOENT;
 	*next = index + 1;
 	return 0;
-}
-
-static inline struct hlist_head *dev_map_index_hash(struct bpf_dtab *dtab,
-						    u32 idx)
-{
-	return &dtab->dev_index_head[idx & (dtab->n_buckets - 1)];
 }
 
 static struct bpf_dtab_netdev *__dev_map_hash_lookup_elem(struct bpf_map *map, u32 key)
@@ -357,14 +322,7 @@ static int dev_map_delete_elem(struct bpf_map *map, void *key)
 	if (k >= map->max_entries)
 		return -EINVAL;
 
-	/* Use call_rcu() here to ensure any rcu critical sections have
-	 * completed, but this does not guarantee a flush has happened
-	 * yet. Because driver side rcu_read_lock/unlock only protects the
-	 * running XDP program. However, for pending flush operations the
-	 * dev and ctx are stored in another per cpu map. And additionally,
-	 * the driver tear down ensures all soft irqs are complete before
-	 * removing the net device in the case of dev_put equals zero.
-	 */
+	/* Retire the device reference only after existing readers exit. */
 	old_dev = xchg(&dtab->netdev_map[k], NULL);
 	if (old_dev)
 		call_rcu(&old_dev->rcu, __dev_map_entry_free);
@@ -438,10 +396,7 @@ static int __dev_map_update_elem(struct net *net, struct bpf_map *map,
 			return PTR_ERR(dev);
 	}
 
-	/* Use call_rcu() here to ensure rcu critical sections have completed
-	 * Remembering the driver side flush operation will happen before the
-	 * net device is removed.
-	 */
+	/* Retire the old reference after concurrent readers exit. */
 	old_dev = xchg(&dtab->netdev_map[i], dev);
 	if (old_dev)
 		call_rcu(&old_dev->rcu, __dev_map_entry_free);
@@ -564,7 +519,7 @@ static int dev_map_notification(struct notifier_block *notifier,
 {
 	struct net_device *netdev = netdev_notifier_info_to_dev(ptr);
 	struct bpf_dtab *dtab;
-	int i;
+	u32 i;
 
 	switch (event) {
 	case NETDEV_UNREGISTER:
