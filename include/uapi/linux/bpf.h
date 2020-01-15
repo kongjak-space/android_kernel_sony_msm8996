@@ -96,6 +96,7 @@ enum bpf_cmd {
 	BPF_BTF_LOAD = 18,
 	BPF_BTF_GET_FD_BY_ID,
 	BPF_MAP_FREEZE = 22,
+	BPF_MAP_LOOKUP_BATCH = 24,
 };
 
 enum bpf_map_type {
@@ -345,6 +346,23 @@ union bpf_attr {
 		__u32		repeat;
 		__u32		duration;
 	} test;
+
+	struct { /* struct used by BPF_MAP_*_BATCH commands */
+		__aligned_u64	in_batch;	/* start batch,
+						 * NULL to start from beginning
+						 */
+		__aligned_u64	out_batch;	/* output: next start batch */
+		__aligned_u64	keys;
+		__aligned_u64	values;
+		__u32		count;		/* input/output:
+						 * input: # of key/value
+						 * elements
+						 * output: # of filled elements
+						 */
+		__u32		map_fd;
+		__u64		elem_flags;
+		__u64		flags;
+	} batch;
 } __attribute__((aligned(8)));
 
 /* integer value in 'imm' field of BPF_CALL instruction selects which helper
