@@ -80,6 +80,7 @@ int selinux_policycap_nnp_nosuid_transition;
 int selinux_policycap_netlink_xperm;
 int selinux_policycap_functionfs_seclabel;
 int selinux_policycap_cgroupseclabel;
+int selinux_policycap_genfs_seclabel_symlinks;
 
 static DEFINE_RWLOCK(policy_rwlock);
 
@@ -2032,6 +2033,9 @@ static void security_load_policycaps(void)
 	selinux_policycap_nnp_nosuid_transition =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_NNP_NOSUID_TRANSITION);
+	selinux_policycap_genfs_seclabel_symlinks =
+		ebitmap_get_bit(&policydb.policycaps,
+				POLICYDB_CAPABILITY_GENFS_SECLABEL_SYMLINKS);
 	selinux_policycap_netlink_xperm =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_NETLINK_XPERM);
