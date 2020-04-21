@@ -267,8 +267,24 @@ static int ringbuf_map_get_next_key(struct bpf_map *map, void *key,
 static int ringbuf_map_mmap(struct bpf_map *map, struct vm_area_struct *vma)
 {
 	struct bpf_ringbuf_map *rb_map;
+	unsigned long off, end_index;
+	unsigned long size = vma->vm_end - vma->vm_start;
+	u64 mmap_size;
 
 	rb_map = container_of(map, struct bpf_ringbuf_map, map);
+	/* Check the offset before the old remapper shifts it or adds it. */
+	if (vma->vm_pgoff > (ULONG_MAX >> PAGE_SHIFT) - RINGBUF_PGOFF)
+		return -EINVAL;
+	off = (vma->vm_pgoff + RINGBUF_PGOFF) << PAGE_SHIFT;
+	if (size > ULONG_MAX - off)
+		return -EINVAL;
+	end_index = size + off;
+	mmap_size = ((u64)RINGBUF_NR_META_PAGES << PAGE_SHIFT) +
+		    2 * (u64)map->max_entries;
+	if (end_index > mmap_size)
+		return -EINVAL;
+	if (!(vma->vm_flags & VM_SHARED) || (vma->vm_flags & VM_EXEC))
+		return -EPERM;
 
 	if (vma->vm_flags & VM_WRITE) {
 		/* allow writable mapping for the consumer_pos only */
@@ -277,7 +293,7 @@ static int ringbuf_map_mmap(struct bpf_map *map, struct vm_area_struct *vma)
 	} else {
 		vma->vm_flags &= ~VM_MAYWRITE;
 	}
-	/* remap_vmalloc_range() checks size and offset constraints */
+	vma->vm_flags &= ~VM_MAYEXEC;
 	return remap_vmalloc_range(vma, rb_map->rb,
 				   vma->vm_pgoff + RINGBUF_PGOFF);
 }
