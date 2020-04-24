@@ -512,3 +512,21 @@ The following commands are supported:
 
   Note that there can be only one traceon or traceoff trigger per
   triggering event.
+
+GPU memory totals
+=================
+
+With QCOM_KGSL, TRACE_GPU_MEM supplies gpu_mem/gpu_mem_total. GPU ID 0
+reports absolute byte totals: PID 0 is device-wide, and other PIDs are
+per-process pagetable names. Imported DMA-BUFs are charged once globally
+through the shared import list. Global and per-process totals are separate
+accounting domains; adding process totals does not reproduce the global total.
+The producer does not replay allocations made before tracing is attached.
+
+The source producer is the Android/QCOM `msm: kgsl: Add per process GPU memory
+usage trace` change (43aff12c50062ec0e50a47859b2bc688e9686f61). Target
+integration aligns the descriptor footprint before imported-buffer charging
+and clears descriptor ownership if setup fails. Imported-list allocation is
+best-effort: an OOM can omit a global sample, but is not turned into an
+unbalanced charge or a mandatory import failure. Failed-unmap and descriptor
+destruction follow the target's existing KGSL semantics.

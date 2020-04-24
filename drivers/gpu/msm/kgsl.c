@@ -78,6 +78,8 @@ static LIST_HEAD(kgsl_dmabuf_list);
 static DEFINE_SPINLOCK(kgsl_dmabuf_lock);
 
 struct dmabuf_list_entry {
+	struct kgsl_device *device;
+	u64 size;
 	struct page *firstpage;
 	struct list_head node;
 	struct list_head dmabuf_list;
@@ -285,7 +287,8 @@ kgsl_mem_entry_create(void)
 	return entry;
 }
 
-static void add_dmabuf_list(struct kgsl_dma_buf_meta *meta)
+static void add_dmabuf_list(struct kgsl_device *device,
+			    struct kgsl_dma_buf_meta *meta)
 {
 	struct dmabuf_list_entry *dle;
 	struct page *page;
@@ -313,11 +316,14 @@ static void add_dmabuf_list(struct kgsl_dma_buf_meta *meta)
 	/* This is a new buffer. Add a new entry for it */
 	dle = kzalloc(sizeof(*dle), GFP_ATOMIC);
 	if (dle) {
+		dle->device = device;
+		dle->size = meta->entry->memdesc.size;
 		dle->firstpage = page;
 		INIT_LIST_HEAD(&dle->dmabuf_list);
 		list_add(&dle->node, &kgsl_dmabuf_list);
 		meta->dle = dle;
 		list_add(&meta->node, &dle->dmabuf_list);
+		kgsl_trace_gpu_mem_total(device, dle->size);
 	}
 	spin_unlock(&kgsl_dmabuf_lock);
 }
@@ -333,6 +339,7 @@ static void remove_dmabuf_list(struct kgsl_dma_buf_meta *meta)
 	list_del(&meta->node);
 	if (list_empty(&dle->dmabuf_list)) {
 		list_del(&dle->node);
+		kgsl_trace_gpu_mem_total(dle->device, -(s64)dle->size);
 		kfree(dle);
 	}
 	spin_unlock(&kgsl_dmabuf_lock);
@@ -2741,14 +2748,20 @@ static int kgsl_setup_dma_buf(struct kgsl_device *device,
 		goto out;
 	}
 
-	add_dmabuf_list(meta);
 	entry->memdesc.size = PAGE_ALIGN(entry->memdesc.size);
+	add_dmabuf_list(device, meta);
 
 out:
 	if (ret) {
+		if (!IS_ERR_OR_NULL(sg_table))
+			dma_buf_unmap_attachment(attach, sg_table, DMA_TO_DEVICE);
+
 		if (!IS_ERR_OR_NULL(attach))
 			dma_buf_detach(dmabuf, attach);
 
+		entry->priv_data = NULL;
+		entry->memdesc.sgt = NULL;
+		entry->memdesc.size = 0;
 		kfree(meta);
 	}
 
