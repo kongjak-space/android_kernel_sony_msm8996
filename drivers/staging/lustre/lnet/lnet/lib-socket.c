@@ -254,7 +254,6 @@ lnet_sock_write(struct socket *sock, void *buffer, int nob, int timeout)
 	int rc;
 	long ticks = timeout * HZ;
 	unsigned long then;
-	struct timeval tv;
 
 	LASSERT(nob > 0);
 	/* Caller may pass a zero timeout if she thinks the socket buffer is
@@ -309,7 +308,6 @@ lnet_sock_read(struct socket *sock, void *buffer, int nob, int timeout)
 	int rc;
 	long ticks = timeout * HZ;
 	unsigned long then;
-	struct timeval tv;
 
 	LASSERT(nob > 0);
 	LASSERT(ticks > 0);
