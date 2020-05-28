@@ -2450,6 +2450,14 @@ int tcp_sock_set_syncnt(struct sock *sk, int val)
 	return 0;
 }
 EXPORT_SYMBOL(tcp_sock_set_syncnt);
+
+void tcp_sock_set_user_timeout(struct sock *sk, u32 val)
+{
+	lock_sock(sk);
+	inet_csk(sk)->icsk_user_timeout = msecs_to_jiffies(val);
+	release_sock(sk);
+}
+EXPORT_SYMBOL(tcp_sock_set_user_timeout);
 /*
  *	Socket option code for TCP.
  */
