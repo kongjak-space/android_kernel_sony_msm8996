@@ -53,4 +53,6 @@ void tipc_sk_rht_destroy(struct net *net);
 int tipc_nl_sk_dump(struct sk_buff *skb, struct netlink_callback *cb);
 int tipc_nl_publ_dump(struct sk_buff *skb, struct netlink_callback *cb);
 
+int tsk_set_importance(struct sock *sk, int imp);
+
 #endif
