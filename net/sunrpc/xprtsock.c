@@ -2212,6 +2212,7 @@ static void xs_tcp_shutdown(struct rpc_xprt *xprt)
 
 
 
+
 }
 
 static int xs_tcp_finish_connecting(struct rpc_xprt *xprt, struct socket *sock)
