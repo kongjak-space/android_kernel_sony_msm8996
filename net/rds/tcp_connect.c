@@ -142,6 +142,7 @@ void rds_tcp_conn_shutdown(struct rds_connection *conn)
 	rdsdebug("shutting down conn %p tc %p sock %p\n", conn, tc, sock);
 
 	if (sock) {
+
 		sock->ops->shutdown(sock, RCV_SHUTDOWN | SEND_SHUTDOWN);
 		lock_sock(sock->sk);
 		rds_tcp_restore_callbacks(sock, tc); /* tc->tc_sock = NULL */
