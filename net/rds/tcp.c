@@ -55,25 +55,13 @@ static struct kmem_cache *rds_tcp_conn_slab;
 
 #define RDS_TCP_DEFAULT_BUFSIZE (128 * 1024)
 
-/* doing it this way avoids calling tcp_sk() */
-void rds_tcp_nonagle(struct socket *sock)
-{
-	mm_segment_t oldfs = get_fs();
-	int val = 1;
-
-	set_fs(KERNEL_DS);
-	sock->ops->setsockopt(sock, SOL_TCP, TCP_NODELAY, (char __user *)&val,
-			      sizeof(val));
-	set_fs(oldfs);
-}
-
 /* All module specific customizations to the RDS-TCP socket should be done in
  * rds_tcp_tune() and applied after socket creation. In general these
  * customizations should be tunable via module_param()
  */
 void rds_tcp_tune(struct socket *sock)
 {
-	rds_tcp_nonagle(sock);
+	tcp_sock_set_nodelay(sock->sk);
 }
 
 u32 rds_tcp_snd_nxt(struct rds_tcp_connection *tc)
@@ -274,6 +262,7 @@ struct rds_tcp_net {
 	struct socket *rds_tcp_listen_sock;
 	struct work_struct rds_tcp_accept_w;
 };
+
 
 static void rds_tcp_accept_worker(struct work_struct *work)
 {
