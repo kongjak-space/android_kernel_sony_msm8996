@@ -63,7 +63,7 @@ struct socket *rds_tcp_listen_init(struct net *);
 void rds_tcp_listen_stop(struct socket *);
 void rds_tcp_listen_data_ready(struct sock *sk);
 int rds_tcp_accept_one(struct socket *sock);
-int rds_tcp_keepalive(struct socket *sock);
+void rds_tcp_keepalive(struct socket *sock);
 
 
 /* tcp_recv.c */
