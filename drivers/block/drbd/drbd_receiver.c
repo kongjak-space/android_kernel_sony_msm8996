@@ -5554,14 +5554,14 @@ int drbd_asender(struct drbd_thread *thi)
 		/* TODO: conditionally cork; it may hurt latency if we cork without
 		   much to send */
 		if (tcp_cork)
-			drbd_tcp_cork(connection->meta.socket);
+			tcp_sock_set_cork(connection->meta.socket->sk, true);
 		if (connection_finish_peer_reqs(connection)) {
 			drbd_err(connection, "connection_finish_peer_reqs() failed\n");
 			goto reconnect;
 		}
 		/* but unconditionally uncork unless disabled */
 		if (tcp_cork)
-			drbd_tcp_uncork(connection->meta.socket);
+			tcp_sock_set_cork(connection->meta.socket->sk, false);
 
 		/* short circuit, recv_msg would return EINTR anyways. */
 		if (signal_pending(current))
@@ -5680,3 +5680,4 @@ disconnect:
 
 	return 0;
 }
+

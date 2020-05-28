@@ -301,7 +301,7 @@ smb_send_rqst(struct TCP_Server_Info *server, struct smb_rqst *rqst)
 	unsigned int i;
 	size_t total_len = 0, sent;
 	struct socket *ssocket = server->ssocket;
-	int val = 1;
+
 
 	if (ssocket == NULL)
 		return -ENOTSOCK;
@@ -318,8 +318,7 @@ smb_send_rqst(struct TCP_Server_Info *server, struct smb_rqst *rqst)
 	dump_smb(iov[0].iov_base, iov[0].iov_len);
 
 	/* cork the socket */
-	kernel_setsockopt(ssocket, SOL_TCP, TCP_CORK,
-				(char *)&val, sizeof(val));
+	tcp_sock_set_cork(ssocket->sk, true);
 
 	rc = smb_send_kvec(server, iov, n_vec, &sent);
 	if (rc < 0)
@@ -342,9 +341,7 @@ smb_send_rqst(struct TCP_Server_Info *server, struct smb_rqst *rqst)
 
 uncork:
 	/* uncork it */
-	val = 0;
-	kernel_setsockopt(ssocket, SOL_TCP, TCP_CORK,
-				(char *)&val, sizeof(val));
+	tcp_sock_set_cork(ssocket->sk, false);
 
 	if ((total_len > 0) && (total_len != smb_buf_length + 4)) {
 		cifs_dbg(FYI, "partial send (wanted=%u sent=%zu): terminating session\n",
