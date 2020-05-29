@@ -101,6 +101,7 @@ enum bpf_map_type {
 	BPF_MAP_TYPE_LRU_HASH,
 	BPF_MAP_TYPE_LRU_PERCPU_HASH,
 	BPF_MAP_TYPE_LPM_TRIE = 11,
+	BPF_MAP_TYPE_RINGBUF = 27,
 };
 
 enum bpf_prog_type {
@@ -589,6 +590,9 @@ enum bpf_func_id {
 	 *     Return CLOCK_BOOTTIME nanoseconds, including suspended time.
 	 */
 	BPF_FUNC_ktime_get_boot_ns = 125,
+	BPF_FUNC_ringbuf_reserve = 131,
+	BPF_FUNC_ringbuf_submit = 132,
+	BPF_FUNC_ringbuf_discard = 133,
 
 	__BPF_FUNC_MAX_ID,
 };
@@ -697,5 +701,11 @@ struct xdp_md {
 	__u32 data;
 	__u32 data_end;
 };
+
+#define BPF_RB_NO_WAKEUP (1ULL << 0)
+#define BPF_RB_FORCE_WAKEUP (1ULL << 1)
+#define BPF_RINGBUF_BUSY_BIT (1U << 31)
+#define BPF_RINGBUF_DISCARD_BIT (1U << 30)
+#define BPF_RINGBUF_HDR_SZ 8
 
 #endif /* _UAPI__LINUX_BPF_H__ */
