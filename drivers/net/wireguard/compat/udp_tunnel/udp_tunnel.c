@@ -246,6 +246,7 @@ void udp_tunnel_sock_release(struct socket *sock)
 #include <net/net_namespace.h>
 #include <net/netns/generic.h>
 #include <net/ip6_tunnel.h>
+#include <net/ipv6.h>
 #include <net/ip6_checksum.h>
 
 int udp_sock_create6(struct net *net, struct udp_port_cfg *cfg,
@@ -261,10 +262,7 @@ int udp_sock_create6(struct net *net, struct udp_port_cfg *cfg,
 	sk_change_net(sock->sk, net);
 
 	if (cfg->ipv6_v6only) {
-		int val = 1;
-
-		err = kernel_setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY,
-					(char *) &val, sizeof(val));
+		err = ip6_sock_set_v6only(sock->sk);
 		if (err < 0)
 			goto error;
 	}

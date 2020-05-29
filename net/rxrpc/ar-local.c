@@ -16,6 +16,7 @@
 #include <linux/udp.h>
 #include <linux/ip.h>
 #include <net/sock.h>
+#include <net/ip.h>
 #include <net/af_rxrpc.h>
 #include <generated/utsrelease.h>
 #include "ar-internal.h"
@@ -68,7 +69,7 @@ struct rxrpc_local *rxrpc_alloc_local(struct sockaddr_rxrpc *srx)
 static int rxrpc_create_local(struct rxrpc_local *local)
 {
 	struct sock *sock;
-	int ret, opt;
+	int ret;
 
 	_enter("%p{%d}", local, local->srx.transport_type);
 
@@ -93,22 +94,10 @@ static int rxrpc_create_local(struct rxrpc_local *local)
 	}
 
 	/* we want to receive ICMP errors */
-	opt = 1;
-	ret = kernel_setsockopt(local->socket, SOL_IP, IP_RECVERR,
-				(char *) &opt, sizeof(opt));
-	if (ret < 0) {
-		_debug("setsockopt failed");
-		goto error;
-	}
+	ip_sock_set_recverr(local->socket->sk);
 
 	/* we want to set the don't fragment bit */
-	opt = IP_PMTUDISC_DO;
-	ret = kernel_setsockopt(local->socket, SOL_IP, IP_MTU_DISCOVER,
-				(char *) &opt, sizeof(opt));
-	if (ret < 0) {
-		_debug("setsockopt failed");
-		goto error;
-	}
+	ip_sock_set_mtu_discover(local->socket->sk, IP_PMTUDISC_DO);
 
 	write_lock_bh(&rxrpc_local_lock);
 	list_add(&local->link, &rxrpc_locals);

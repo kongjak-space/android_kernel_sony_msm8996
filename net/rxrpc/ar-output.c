@@ -15,6 +15,7 @@
 #include <linux/circ_buf.h>
 #include <linux/export.h>
 #include <net/sock.h>
+#include <net/ip.h>
 #include <net/af_rxrpc.h>
 #include "ar-internal.h"
 
@@ -333,7 +334,7 @@ int rxrpc_send_packet(struct rxrpc_transport *trans, struct sk_buff *skb)
 {
 	struct kvec iov[1];
 	struct msghdr msg;
-	int ret, opt;
+	int ret;
 
 	_enter(",{%d}", skb->len);
 
@@ -372,17 +373,10 @@ send_fragmentable:
 	_debug("send fragment");
 
 	down_write(&trans->local->defrag_sem);
-	opt = IP_PMTUDISC_DONT;
-	ret = kernel_setsockopt(trans->local->socket, SOL_IP, IP_MTU_DISCOVER,
-				(char *) &opt, sizeof(opt));
-	if (ret == 0) {
-		ret = kernel_sendmsg(trans->local->socket, &msg, iov, 1,
-				     iov[0].iov_len);
-
-		opt = IP_PMTUDISC_DO;
-		kernel_setsockopt(trans->local->socket, SOL_IP,
-				  IP_MTU_DISCOVER, (char *) &opt, sizeof(opt));
-	}
+	ip_sock_set_mtu_discover(trans->local->socket->sk, IP_PMTUDISC_DONT);
+	ret = kernel_sendmsg(trans->local->socket, &msg, iov, 1,
+			     iov[0].iov_len);
+	ip_sock_set_mtu_discover(trans->local->socket->sk, IP_PMTUDISC_DO);
 
 	up_write(&trans->local->defrag_sem);
 	_leave(" = %d [frag %u]", ret, trans->peer->maxdata);
