@@ -16,6 +16,7 @@
 #include <linux/mutex.h>
 
 struct perf_event;
+struct poll_table_struct;
 struct bpf_map;
 struct poll_table_struct;
 struct vm_area_struct;
@@ -48,6 +49,8 @@ struct bpf_map_ops {
 			     const struct btf_type *key_type,
 			     const struct btf_type *value_type);
 	int (*map_mmap)(struct bpf_map *map, struct vm_area_struct *vma);
+	unsigned int (*map_poll)(struct bpf_map *map, struct file *filp,
+				 struct poll_table_struct *pts);
 };
 
 struct bpf_map {
