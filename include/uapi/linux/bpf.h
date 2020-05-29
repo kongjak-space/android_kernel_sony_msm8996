@@ -727,9 +727,11 @@ enum bpf_func_id {
 	BPF_FUNC_ktime_get_boot_ns = 125,
 	BPF_FUNC_sk_storage_get = 107,
 	BPF_FUNC_sk_storage_delete = 108,
+	BPF_FUNC_ringbuf_output = 130,
 	BPF_FUNC_ringbuf_reserve = 131,
 	BPF_FUNC_ringbuf_submit = 132,
 	BPF_FUNC_ringbuf_discard = 133,
+	BPF_FUNC_ringbuf_query = 134,
 
 	__BPF_FUNC_MAX_ID,
 };
@@ -902,6 +904,15 @@ struct bpf_sockopt {
 #define BPF_SK_STORAGE_GET_F_CREATE (1ULL << 0)
 #define BPF_RB_NO_WAKEUP (1ULL << 0)
 #define BPF_RB_FORCE_WAKEUP (1ULL << 1)
+
+/* BPF_FUNC_bpf_ringbuf_query flags */
+enum {
+	BPF_RB_AVAIL_DATA = 0,
+	BPF_RB_RING_SIZE = 1,
+	BPF_RB_CONS_POS = 2,
+	BPF_RB_PROD_POS = 3,
+};
+
 #define BPF_RINGBUF_BUSY_BIT (1U << 31)
 #define BPF_RINGBUF_DISCARD_BIT (1U << 30)
 #define BPF_RINGBUF_HDR_SZ 8
