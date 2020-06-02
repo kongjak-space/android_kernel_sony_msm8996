@@ -2342,6 +2342,9 @@ static int bpf_skb_adjust_net(struct sk_buff *skb, s32 len_diff)
 	ret = shrink ? bpf_skb_net_shrink(skb, len_diff_abs) :
 		       bpf_skb_net_grow(skb, len_diff_abs);
 
+	if (!ret)
+		__skb_reset_checksum_unnecessary(skb);
+
 	bpf_compute_data_end(skb);
 	return ret;
 }
