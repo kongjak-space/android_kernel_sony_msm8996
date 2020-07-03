@@ -399,21 +399,28 @@ failed:
 	return rc;
 }
 
-void
+int
 lnet_sock_setbuf(struct socket *sock, int txbufsize, int rxbufsize)
 {
 	struct sock *sk = sock->sk;
 
 	if (txbufsize != 0) {
+		txbufsize = min_t(u32, txbufsize, sysctl_wmem_max);
+		lock_sock(sk);
 		sk->sk_userlocks |= SOCK_SNDBUF_LOCK;
-		sk->sk_sndbuf = txbufsize;
+		sk->sk_sndbuf = max_t(int, txbufsize * 2, SOCK_MIN_SNDBUF);
 		sk->sk_write_space(sk);
+		release_sock(sk);
 	}
 
 	if (rxbufsize != 0) {
+		rxbufsize = min_t(u32, rxbufsize, sysctl_rmem_max);
+		lock_sock(sk);
 		sk->sk_userlocks |= SOCK_RCVBUF_LOCK;
-		sk->sk_rcvbuf = rxbufsize;
+		sk->sk_rcvbuf = max_t(int, rxbufsize * 2, SOCK_MIN_RCVBUF);
+		release_sock(sk);
 	}
+	return 0;
 }
 EXPORT_SYMBOL(lnet_sock_setbuf);
 
@@ -444,13 +451,15 @@ lnet_sock_getaddr(struct socket *sock, bool remote, __u32 *ip, int *port)
 }
 EXPORT_SYMBOL(lnet_sock_getaddr);
 
-void lnet_sock_getbuf(struct socket *sock, int *txbufsize, int *rxbufsize)
+int lnet_sock_getbuf(struct socket *sock, int *txbufsize, int *rxbufsize)
 {
 	if (txbufsize != NULL)
 		*txbufsize = sock->sk->sk_sndbuf;
 
 	if (rxbufsize != NULL)
 		*rxbufsize = sock->sk->sk_rcvbuf;
+
+	return 0;
 }
 EXPORT_SYMBOL(lnet_sock_getbuf);
 
