@@ -1042,9 +1042,6 @@ static const struct proto_ops inet6_dccp_ops = {
 	.recvmsg	   = sock_common_recvmsg,
 	.mmap		   = sock_no_mmap,
 	.sendpage	   = sock_no_sendpage,
-#ifdef CONFIG_COMPAT
-
-#endif
 };
 
 static struct inet_protosw dccp_v6_protosw = {

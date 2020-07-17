@@ -770,9 +770,6 @@ static const struct proto_ops l2tp_ip6_ops = {
 	.recvmsg	   = sock_common_recvmsg,
 	.mmap		   = sock_no_mmap,
 	.sendpage	   = sock_no_sendpage,
-#ifdef CONFIG_COMPAT
-
-#endif
 };
 
 static struct inet_protosw l2tp_ip6_protosw = {

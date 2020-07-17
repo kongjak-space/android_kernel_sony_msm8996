@@ -996,9 +996,6 @@ static const struct proto_ops inet6_seqpacket_ops = {
 	.sendmsg	   = inet_sendmsg,
 	.recvmsg	   = sock_common_recvmsg,
 	.mmap		   = sock_no_mmap,
-#ifdef CONFIG_COMPAT
-
-#endif
 };
 
 static struct inet_protosw sctpv6_seqpacket_protosw = {

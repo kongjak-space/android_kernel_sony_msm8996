@@ -595,9 +595,6 @@ const struct proto_ops inet6_stream_ops = {
 	.mmap		   = sock_no_mmap,
 	.sendpage	   = inet_sendpage,
 	.splice_read	   = tcp_splice_read,
-#ifdef CONFIG_COMPAT
-
-#endif
 };
 
 const struct proto_ops inet6_dgram_ops = {
@@ -619,9 +616,6 @@ const struct proto_ops inet6_dgram_ops = {
 	.recvmsg	   = inet_recvmsg,		/* ok		*/
 	.mmap		   = sock_no_mmap,
 	.sendpage	   = sock_no_sendpage,
-#ifdef CONFIG_COMPAT
-
-#endif
 };
 
 static const struct net_proto_family inet6_family_ops = {
