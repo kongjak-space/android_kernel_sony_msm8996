@@ -384,13 +384,13 @@ struct bpf_prog_aux;
 #define BPF_CALL_4(name, ...)	BPF_CALL_x(4, name, __VA_ARGS__)
 #define BPF_CALL_5(name, ...)	BPF_CALL_x(5, name, __VA_ARGS__)
 
+
 #ifdef CONFIG_COMPAT
 /* A struct sock_filter is architecture independent. */
 struct compat_sock_fprog {
 	u16		len;
 	compat_uptr_t	filter;	/* struct sock_filter * */
 };
-#endif
 
 struct sock_fprog_kern {
 	u16			len;
@@ -428,6 +428,7 @@ struct bpf_prog {
 		struct bpf_insn		insnsi[0];
 	};
 };
+#endif
 
 struct sk_filter {
 	atomic_t	refcnt;
@@ -808,4 +809,5 @@ static inline int bpf_tell_extensions(void)
 	return SKF_AD_MAX;
 }
 
+int copy_bpf_fprog_from_user(struct sock_fprog *dst, void __user *src, int len);
 #endif /* __LINUX_FILTER_H__ */
