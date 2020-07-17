@@ -395,7 +395,7 @@ EXPORT(sys32_call_table)
 	PTR	sys_connect			/* 4170 */
 	PTR	sys_getpeername
 	PTR	sys_getsockname
-	PTR	compat_sys_getsockopt
+	PTR	sys_getsockopt
 	PTR	sys_listen
 	PTR	compat_sys_recv			/* 4175 */
 	PTR	compat_sys_recvfrom
@@ -403,7 +403,7 @@ EXPORT(sys32_call_table)
 	PTR	sys_send
 	PTR	compat_sys_sendmsg
 	PTR	sys_sendto			/* 4180 */
-	PTR	compat_sys_setsockopt
+	PTR	sys_setsockopt
 	PTR	sys_shutdown
 	PTR	sys_socket
 	PTR	sys_socketpair

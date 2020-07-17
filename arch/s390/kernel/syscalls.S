@@ -373,8 +373,8 @@ SYSCALL(sys_bind,compat_sys_bind)
 SYSCALL(sys_connect,compat_sys_connect)
 SYSCALL(sys_listen,sys_listen)
 SYSCALL(sys_accept4,compat_sys_accept4)
-SYSCALL(sys_getsockopt,compat_sys_getsockopt)		/* 365 */
-SYSCALL(sys_setsockopt,compat_sys_setsockopt)
+SYSCALL(sys_getsockopt,sys_getsockopt)		/* 365 */
+SYSCALL(sys_setsockopt,sys_setsockopt)
 SYSCALL(sys_getsockname,compat_sys_getsockname)
 SYSCALL(sys_getpeername,compat_sys_getpeername)
 SYSCALL(sys_sendto,compat_sys_sendto)

@@ -51,8 +51,6 @@ asmlinkage long compat_sys_recvmsg(int, struct compat_msghdr __user *,
 asmlinkage long compat_sys_recvmmsg(int, struct compat_mmsghdr __user *,
 				    unsigned int, unsigned int,
 				    struct compat_timespec __user *);
-asmlinkage long compat_sys_getsockopt(int, int, int, char __user *,
-				      int __user *);
 int put_cmsg_compat(struct msghdr*, int, int, int, void *);
 
 int cmsghdr_from_user_compat_to_kern(struct msghdr *, struct sock *,
