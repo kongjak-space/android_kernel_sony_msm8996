@@ -634,10 +634,6 @@ static const struct proto_ops msm_ipc_proto_ops = {
 	.shutdown		= sock_no_shutdown,
 	.setsockopt		= sock_no_setsockopt,
 	.getsockopt		= sock_no_getsockopt,
-#ifdef CONFIG_COMPAT
-	.compat_setsockopt	= sock_no_setsockopt,
-	.compat_getsockopt	= sock_no_getsockopt,
-#endif
 	.sendmsg		= msm_ipc_router_sendmsg,
 	.recvmsg		= msm_ipc_router_recvmsg,
 	.mmap			= sock_no_mmap,
