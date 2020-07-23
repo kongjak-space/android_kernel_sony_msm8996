@@ -15,6 +15,7 @@
 #include <linux/sched.h>
 #include <linux/capability.h>
 #include <linux/cryptohash.h>
+#include <linux/sockptr.h>
 
 #include <net/sch_generic.h>
 
@@ -809,5 +810,5 @@ static inline int bpf_tell_extensions(void)
 	return SKF_AD_MAX;
 }
 
-int copy_bpf_fprog_from_user(struct sock_fprog *dst, void __user *src, int len);
+int copy_bpf_fprog_from_user(struct sock_fprog *dst, sockptr_t src, int len);
 #endif /* __LINUX_FILTER_H__ */
