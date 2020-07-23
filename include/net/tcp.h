@@ -1750,7 +1750,7 @@ struct tcp_sock_af_ops {
 					 const struct sock *sk,
 					 const struct sk_buff *skb);
 	int		(*md5_parse)(struct sock *sk,
-				     char __user *optval,
+				     sockptr_t optval,
 				     int optlen);
 #endif
 };

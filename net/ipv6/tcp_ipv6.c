@@ -516,7 +516,7 @@ static struct tcp_md5sig_key *tcp_v6_md5_lookup(const struct sock *sk,
 	return tcp_v6_md5_do_lookup(sk, &addr_sk->sk_v6_daddr);
 }
 
-static int tcp_v6_parse_md5_keys(struct sock *sk, char __user *optval,
+static int tcp_v6_parse_md5_keys(struct sock *sk, sockptr_t optval,
 				 int optlen)
 {
 	struct tcp_md5sig cmd;
@@ -525,7 +525,7 @@ static int tcp_v6_parse_md5_keys(struct sock *sk, char __user *optval,
 	if (optlen < sizeof(cmd))
 		return -EINVAL;
 
-	if (copy_from_user(&cmd, optval, sizeof(cmd)))
+	if (copy_from_sockptr(&cmd, optval, sizeof(cmd)))
 		return -EFAULT;
 
 	if (sin6->sin6_family != AF_INET6)
