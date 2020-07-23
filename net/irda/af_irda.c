@@ -1879,7 +1879,7 @@ static int irda_compat_ioctl(struct socket *sock, unsigned int cmd, unsigned lon
  *
  */
 static int irda_setsockopt(struct socket *sock, int level, int optname,
-			   char __user *optval, unsigned int optlen)
+			   sockptr_t optval, unsigned int optlen)
 {
 	struct sock *sk = sock->sk;
 	struct irda_sock *self = irda_sk(sk);
@@ -1916,7 +1916,7 @@ static int irda_setsockopt(struct socket *sock, int level, int optname,
 		}
 
 		/* Copy query to the driver. */
-		if (copy_from_user(ias_opt, optval, optlen)) {
+		if (copy_from_sockptr(ias_opt, optval, optlen)) {
 			kfree(ias_opt);
 			err = -EFAULT;
 			goto out;
@@ -2051,7 +2051,7 @@ static int irda_setsockopt(struct socket *sock, int level, int optname,
 		}
 
 		/* Copy query to the driver. */
-		if (copy_from_user(ias_opt, optval, optlen)) {
+		if (copy_from_sockptr(ias_opt, optval, optlen)) {
 			kfree(ias_opt);
 			err = -EFAULT;
 			goto out;
@@ -2109,7 +2109,7 @@ static int irda_setsockopt(struct socket *sock, int level, int optname,
 			goto out;
 		}
 
-		if (get_user(opt, (int __user *)optval)) {
+		if (copy_from_sockptr(&opt, optval, sizeof(int))) {
 			err = -EFAULT;
 			goto out;
 		}
@@ -2133,7 +2133,7 @@ static int irda_setsockopt(struct socket *sock, int level, int optname,
 		}
 
 		/* The input is really a (__u8 hints[2]), easier as an int */
-		if (get_user(opt, (int __user *)optval)) {
+		if (copy_from_sockptr(&opt, optval, sizeof(int))) {
 			err = -EFAULT;
 			goto out;
 		}
@@ -2155,7 +2155,7 @@ static int irda_setsockopt(struct socket *sock, int level, int optname,
 		}
 
 		/* The input is really a (__u8 hints[2]), easier as an int */
-		if (get_user(opt, (int __user *)optval)) {
+		if (copy_from_sockptr(&opt, optval, sizeof(int))) {
 			err = -EFAULT;
 			goto out;
 		}
