@@ -1796,12 +1796,12 @@ fore200e_getsockopt(struct atm_vcc* vcc, int level, int optname, void __user *op
 
 
 static int
-fore200e_setsockopt(struct atm_vcc* vcc, int level, int optname, void __user *optval, unsigned int optlen)
+fore200e_setsockopt(struct atm_vcc* vcc, int level, int optname, sockptr_t optval, unsigned int optlen)
 {
     /* struct fore200e* fore200e = FORE200E_DEV(vcc->dev); */
     
     DPRINTK(2, "setsockopt %d.%d.%d, level = %d, optname = 0x%x, optval = 0x%p, optlen = %d\n",
-	    vcc->itf, vcc->vpi, vcc->vci, level, optname, optval, optlen);
+	    vcc->itf, vcc->vpi, vcc->vci, level, optname, sockptr_is_kernel(optval) ? optval.kernel : optval.user, optlen);
     
     return -EINVAL;
 }

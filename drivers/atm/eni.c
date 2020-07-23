@@ -2039,7 +2039,7 @@ static int eni_getsockopt(struct atm_vcc *vcc,int level,int optname,
 
 
 static int eni_setsockopt(struct atm_vcc *vcc,int level,int optname,
-    void __user *optval,unsigned int optlen)
+    sockptr_t optval,unsigned int optlen)
 {
 	return -EINVAL;
 }
