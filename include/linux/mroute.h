@@ -5,6 +5,7 @@
 #include <linux/pim.h>
 #include <net/sock.h>
 #include <uapi/linux/mroute.h>
+#include <linux/sockptr.h>
 
 #ifdef CONFIG_IP_MROUTE
 static inline int ip_mroute_opt(int opt)
@@ -19,15 +20,15 @@ static inline int ip_mroute_opt(int opt)
 #endif
 
 #ifdef CONFIG_IP_MROUTE
-extern int ip_mroute_setsockopt(struct sock *, int, char __user *, unsigned int);
-extern int ip_mroute_getsockopt(struct sock *, int, char __user *, int __user *);
+extern int ip_mroute_setsockopt(struct sock *, int, sockptr_t , unsigned int);
+extern int ip_mroute_getsockopt(struct sock *, int, sockptr_t , int __user *);
 extern int ipmr_ioctl(struct sock *sk, int cmd, void __user *arg);
 extern int ipmr_compat_ioctl(struct sock *sk, unsigned int cmd, void __user *arg);
 extern int ip_mr_init(void);
 #else
 static inline
 int ip_mroute_setsockopt(struct sock *sock,
-			 int optname, char __user *optval, unsigned int optlen)
+			 int optname, sockptr_t optval, unsigned int optlen)
 {
 	return -ENOPROTOOPT;
 }
