@@ -2382,7 +2382,7 @@ void tipc_sk_rht_destroy(struct net *net)
  * Returns 0 on success, errno otherwise
  */
 static int tipc_setsockopt(struct socket *sock, int lvl, int opt,
-			   char __user *ov, unsigned int ol)
+			   sockptr_t ov, unsigned int ol)
 {
 	struct sock *sk = sock->sk;
 	struct tipc_sock *tsk = tipc_sk(sk);
@@ -2395,9 +2395,8 @@ static int tipc_setsockopt(struct socket *sock, int lvl, int opt,
 		return -ENOPROTOOPT;
 	if (ol < sizeof(value))
 		return -EINVAL;
-	res = get_user(value, (u32 __user *)ov);
-	if (res)
-		return res;
+	if (copy_from_sockptr(&value, ov, sizeof(u32)))
+		return -EFAULT;
 
 	lock_sock(sk);
 

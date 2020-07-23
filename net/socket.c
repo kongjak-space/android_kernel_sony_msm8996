@@ -1791,8 +1791,9 @@ SYSCALL_DEFINE4(recv, int, fd, void __user *, ubuf, size_t, size,
  */
 
 SYSCALL_DEFINE5(setsockopt, int, fd, int, level, int, optname,
-		char __user *, optval, int, optlen)
+		char __user *, user_optval, int, optlen)
 {
+	sockptr_t optval = USER_SOCKPTR(user_optval);
 	int err, fput_needed;
 	struct socket *sock;
 
