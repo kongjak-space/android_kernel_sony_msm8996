@@ -381,13 +381,13 @@ int __sk_backlog_rcv(struct sock *sk, struct sk_buff *skb)
 }
 EXPORT_SYMBOL(__sk_backlog_rcv);
 
-static int sock_set_timeout(long *timeo_p, char __user *optval, int optlen)
+static int sock_set_timeout(long *timeo_p, sockptr_t optval, int optlen)
 {
 	struct timeval tv;
 
 	if (optlen < sizeof(tv))
 		return -EINVAL;
-	if (copy_from_user(&tv, optval, sizeof(tv)))
+	if (copy_from_sockptr(&tv, optval, sizeof(tv)))
 		return -EFAULT;
 	if (tv.tv_usec < 0 || tv.tv_usec >= USEC_PER_SEC)
 		return -EDOM;
@@ -901,11 +901,11 @@ set_rcvbuf:
 		break;
 
 	case SO_RCVTIMEO:
-		ret = sock_set_timeout(&sk->sk_rcvtimeo, optval, optlen);
+		ret = sock_set_timeout(&sk->sk_rcvtimeo, USER_SOCKPTR(optval), optlen);
 		break;
 
 	case SO_SNDTIMEO:
-		ret = sock_set_timeout(&sk->sk_sndtimeo, optval, optlen);
+		ret = sock_set_timeout(&sk->sk_sndtimeo, USER_SOCKPTR(optval), optlen);
 		break;
 
 	case SO_ATTACH_FILTER: {
