@@ -29,6 +29,7 @@
 #include <linux/mount.h>
 #include <linux/proc_fs.h>
 #include <linux/kthread.h>
+#include <linux/sched/mm.h>
 #include <linux/mempolicy.h>
 #include <linux/taskstats_kern.h>
 #include <linux/delayacct.h>
@@ -501,10 +502,19 @@ static void exit_mm(struct task_struct *tsk)
 	BUG_ON(mm != tsk->active_mm);
 	/* more a memory barrier than a real lock */
 	task_lock(tsk);
+	/*
+	 * Order prior user accesses before clearing tsk->mm and the runqueue
+	 * state, which can make concurrent private/global scans skip this CPU.
+	 * 4.4 has no smp_mb__after_spinlock(); smp_mb() provides the full barrier.
+	 */
+	smp_mb();
+	local_irq_disable();
 	tsk->mm = NULL;
-	up_read(&mm->mmap_sem);
+	membarrier_update_current_mm(NULL);
 	enter_lazy_tlb(mm, current);
+	local_irq_enable();
 	task_unlock(tsk);
+	up_read(&mm->mmap_sem);
 	mm_update_next_owner(mm);
 
 	mm_released = mmput(mm);
