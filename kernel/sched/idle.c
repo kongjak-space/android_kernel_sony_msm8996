@@ -280,6 +280,7 @@ static void cpu_idle_loop(void)
 	}
 }
 
+
 void cpu_startup_entry(enum cpuhp_state state)
 {
 	/*

@@ -131,7 +131,7 @@ static int membarrier_global_expedited(void)
 
 		/* Skip kernel threads that have not borrowed a user MM. */
 		p = task_rcu_dereference(&cpu_rq(cpu)->curr);
-		if (!p || (p->flags & PF_KTHREAD))
+		if (!p || !p->mm)
 			continue;
 
 		__cpumask_set_cpu(cpu, tmpmask);
