@@ -170,3 +170,19 @@
 		qcom,fast-avg-setup = <0>;
 	};
 };
+
+&CPU0 {
+	#cooling-cells = <2>;
+};
+
+&CPU1 {
+	#cooling-cells = <2>;
+};
+
+&CPU2 {
+	#cooling-cells = <2>;
+};
+
+&CPU3 {
+	#cooling-cells = <2>;
+};
