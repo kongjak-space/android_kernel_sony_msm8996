@@ -30,6 +30,7 @@
 #include <linux/frame.h>
 #include <linux/uaccess.h>
 
+#include <asm/barrier.h>
 #include <asm/unaligned.h>
 
 /* Registers */
@@ -792,6 +793,7 @@ static unsigned int __bpf_prog_run(const struct sk_buff *ctx, const struct bpf_i
 		[BPF_LD | BPF_IND | BPF_H] = &&LD_IND_H,
 		[BPF_LD | BPF_IND | BPF_B] = &&LD_IND_B,
 		[BPF_LD | BPF_IMM | BPF_DW] = &&LD_IMM_DW,
+		[BPF_ST  | BPF_NOSPEC] = &&ST_NOSPEC,
 	};
 	u32 tail_call_cnt = 0;
 	void *ptr;
@@ -1101,7 +1103,19 @@ out:
 	JMP_EXIT:
 		return BPF_R0;
 
-	/* STX and ST and LDX*/
+	/* ST, STX and LDX*/
+	ST_NOSPEC:
+		/* Preserve the same-VA store/load barrier on this 4.4 ARM64
+		 * target; firmware-wide SSBD cannot be assumed here.
+		 */
+#ifdef CONFIG_ARM64
+		asm volatile("dsb #0" ::: "memory");
+#elif defined(CONFIG_X86)
+		barrier_nospec();
+#else
+		goto default_label;
+#endif
+		CONT;
 #define LDST(SIZEOP, SIZE)						\
 	STX_MEM_##SIZEOP:						\
 		*(SIZE *)(unsigned long) (DST + insn->off) = SRC;	\

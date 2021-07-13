@@ -665,6 +665,14 @@ emit_cond_jmp:
 		}
 		break;
 
+	/* speculation barrier */
+	case BPF_ST | BPF_NOSPEC:
+		/* Preserve the local same-VA SSBB barrier; do not assume
+		 * firmware-wide SSBD on this 4.4 target.
+		 */
+		emit(aarch64_insn_get_ssbb_value(), ctx);
+		break;
+
 	/* ST: *(size *)(dst + off) = imm */
 	case BPF_ST | BPF_MEM | BPF_W:
 	case BPF_ST | BPF_MEM | BPF_H:
