@@ -1947,16 +1947,16 @@ continue_func:
 	goto continue_func;
 }
 
-static int check_ctx_reg(struct bpf_verifier_env *env,
-			 const struct bpf_reg_state *reg, int regno)
+static int check_ptr_off_reg(struct bpf_verifier_env *env,
+			       const struct bpf_reg_state *reg, int regno)
 {
-	/* Access to ctx or passing it to a helper is only allowed in
-	 * its original, unmodified form.
+	/* Access to this pointer-typed register or passing it to a helper
+	 * is only allowed in its original, unmodified form.
 	 */
 
 	if (reg->off) {
-		verbose(env, "dereference of modified ctx ptr R%d off=%d disallowed\n",
-			regno, reg->off);
+		verbose(env, "dereference of modified %s ptr R%d off=%d disallowed\n",
+			reg_type_str[reg->type], regno, reg->off);
 		return -EACCES;
 	}
 
@@ -1964,7 +1964,8 @@ static int check_ctx_reg(struct bpf_verifier_env *env,
 		char tn_buf[48];
 
 		tnum_strn(tn_buf, sizeof(tn_buf), reg->var_off);
-		verbose(env, "variable ctx access var_off=%s disallowed\n", tn_buf);
+		verbose(env, "variable %s access var_off=%s disallowed\n",
+			reg_type_str[reg->type], tn_buf);
 		return -EACCES;
 	}
 
@@ -2053,7 +2054,7 @@ static int check_mem_access(struct bpf_verifier_env *env, int insn_idx, u32 regn
 			return -EACCES;
 		}
 
-		err = check_ctx_reg(env, reg, regno);
+		err = check_ptr_off_reg(env, reg, regno);
 		if (err < 0)
 			return err;
 
@@ -2443,7 +2444,7 @@ static int check_func_arg(struct bpf_verifier_env *env, u32 regno,
 		expected_type = PTR_TO_CTX;
 		if (type != expected_type)
 			goto err_type;
-		err = check_ctx_reg(env, reg, regno);
+		err = check_ptr_off_reg(env, reg, regno);
 		if (err < 0)
 			return err;
 	} else if (arg_type == ARG_PTR_TO_SOCK_COMMON) {
@@ -2483,25 +2484,9 @@ static int check_func_arg(struct bpf_verifier_env *env, u32 regno,
 			goto err_type;
 		meta->raw_mode = arg_type == ARG_PTR_TO_UNINIT_MEM;
 	} else if (arg_type_is_alloc_mem_ptr(arg_type)) {
-		/* Access to this pointer-typed register or passing it to a helper
-		 * is only allowed in its original, unmodified form.
-		 */
-	
-		if (reg->off) {
-			verbose(env, "dereference of modified %s ptr R%d off=%d disallowed\n",
-				reg_type_str[reg->type], regno, reg->off);
-			return -EACCES;
-		}
-	
-		if (!tnum_is_const(reg->var_off) || reg->var_off.value) {
-			char tn_buf[48];
-	
-			tnum_strn(tn_buf, sizeof(tn_buf), reg->var_off);
-			verbose(env, "variable %s access var_off=%s disallowed\n",
-				reg_type_str[reg->type], tn_buf);
-			return -EACCES;
-		}
-	
+		err = check_ptr_off_reg(env, reg, regno);
+		if (err)
+			return err;
 		expected_type = PTR_TO_MEM;
 		if (register_is_null(reg) &&
 		    arg_type == ARG_PTR_TO_ALLOC_MEM_OR_NULL)
@@ -2511,6 +2496,22 @@ static int check_func_arg(struct bpf_verifier_env *env, u32 regno,
 	} else {
 		verbose(env, "unsupported arg_type %d\n", arg_type);
 		return -EFAULT;
+	}
+
+	switch ((u32)type) {
+	case SCALAR_VALUE:
+	/* Pointer types where reg offset is explicitly allowed: */
+	case PTR_TO_PACKET:
+	case PTR_TO_MAP_VALUE:
+	case PTR_TO_MEM:
+	case PTR_TO_STACK:
+		break;
+	/* All the rest must be rejected: */
+	default:
+		err = check_ptr_off_reg(env, reg, regno);
+		if (err < 0)
+			return err;
+		break;
 	}
 
 	if (reg->ref_obj_id) {
