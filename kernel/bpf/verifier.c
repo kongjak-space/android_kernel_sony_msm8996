@@ -2162,6 +2162,25 @@ static int check_func_arg(struct bpf_verifier_env *env, u32 regno,
 			goto err_type;
 		meta->raw_mode = arg_type == ARG_PTR_TO_UNINIT_MEM;
 	} else if (arg_type_is_alloc_mem_ptr(arg_type)) {
+		/* Access to this pointer-typed register or passing it to a helper
+		 * is only allowed in its original, unmodified form.
+		 */
+	
+		if (reg->off) {
+			verbose(env, "dereference of modified %s ptr R%d off=%d disallowed\n",
+				reg_type_str[reg->type], regno, reg->off);
+			return -EACCES;
+		}
+	
+		if (!tnum_is_const(reg->var_off) || reg->var_off.value) {
+			char tn_buf[48];
+	
+			tnum_strn(tn_buf, sizeof(tn_buf), reg->var_off);
+			verbose(env, "variable %s access var_off=%s disallowed\n",
+				reg_type_str[reg->type], tn_buf);
+			return -EACCES;
+		}
+	
 		expected_type = PTR_TO_MEM;
 		if (register_is_null(reg) &&
 		    arg_type == ARG_PTR_TO_ALLOC_MEM_OR_NULL)
