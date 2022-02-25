@@ -50,7 +50,7 @@ static char *policycap_names[] = {
 	"cgroup_seclabel",
 	"nnp_nosuid_transition",
 	"genfs_seclabel_symlinks",
-	"reserved7",
+	"ioctl_skip_cloexec",
 	"reserved8",
 	"netlink_xperm",
 	"reserved10",

@@ -3514,6 +3514,12 @@ static int selinux_file_ioctl(struct file *file, unsigned int cmd,
 					    SECURITY_CAP_AUDIT, true);
 		break;
 
+	case FIOCLEX:
+	case FIONCLEX:
+		if (!READ_ONCE(selinux_policycap_ioctl_skip_cloexec))
+			error = ioctl_has_perm(cred, file, FILE__IOCTL, (u16) cmd);
+		break;
+
 	/* default case assumes that the command will go
 	 * to the file's ioctl() function.
 	 */

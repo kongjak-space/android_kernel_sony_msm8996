@@ -77,6 +77,7 @@ enum {
 	POLICYDB_CAPABILITY_CGROUPSECLABEL,
 	POLICYDB_CAPABILITY_NNP_NOSUID_TRANSITION = 5,
 	POLICYDB_CAPABILITY_GENFS_SECLABEL_SYMLINKS,
+	POLICYDB_CAPABILITY_IOCTL_SKIP_CLOEXEC,
 	POLICYDB_CAPABILITY_NETLINK_XPERM = 9,
 	POLICYDB_CAPABILITY_FUNCTIONFS_SECLABEL = 12,
 	__POLICYDB_CAPABILITY_MAX
@@ -94,6 +95,7 @@ extern int selinux_policycap_netlink_xperm;
 extern int selinux_policycap_functionfs_seclabel;
 extern int selinux_policycap_cgroupseclabel;
 extern int selinux_policycap_genfs_seclabel_symlinks;
+extern int selinux_policycap_ioctl_skip_cloexec;
 
 /*
  * type_datum properties
