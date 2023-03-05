@@ -17,6 +17,7 @@
 	(offsetof(struct bpf_ringbuf, consumer_pos) >> PAGE_SHIFT)
 /* consumer page and producer page */
 #define RINGBUF_POS_PAGES 2
+#define RINGBUF_NR_META_PAGES (RINGBUF_PGOFF + RINGBUF_POS_PAGES)
 
 #define RINGBUF_MAX_RECORD_SZ (UINT_MAX/4)
 
@@ -63,7 +64,7 @@ static struct bpf_ringbuf *bpf_ringbuf_area_alloc(size_t data_sz, int numa_node)
 {
 	const gfp_t flags = GFP_KERNEL | __GFP_NORETRY | __GFP_NOWARN |
 			    __GFP_ZERO;
-	int nr_meta_pages = RINGBUF_PGOFF + RINGBUF_POS_PAGES;
+	int nr_meta_pages = RINGBUF_NR_META_PAGES;
 	int nr_data_pages = data_sz >> PAGE_SHIFT;
 	int nr_pages = nr_meta_pages + nr_data_pages;
 	struct page **pages, *page;
@@ -150,6 +151,17 @@ static struct bpf_ringbuf *bpf_ringbuf_alloc(size_t data_sz, int numa_node)
 	return rb;
 }
 
+static u64 ringbuf_map_mem_usage(u32 max_entries)
+{
+	int nr_data_pages = max_entries >> PAGE_SHIFT;
+	int nr_meta_pages = RINGBUF_NR_META_PAGES;
+	u64 usage = sizeof(struct bpf_ringbuf_map);
+
+	usage += (u64)(nr_meta_pages + nr_data_pages) << PAGE_SHIFT;
+	usage += (nr_meta_pages + 2 * nr_data_pages) * sizeof(struct page *);
+	return usage;
+}
+
 static struct bpf_map *ringbuf_map_alloc(union bpf_attr *attr)
 {
 	struct bpf_ringbuf_map *rb_map;
@@ -169,9 +181,7 @@ static struct bpf_map *ringbuf_map_alloc(union bpf_attr *attr)
 	if (attr->max_entries > RINGBUF_MAX_DATA_SZ)
 		return ERR_PTR(-E2BIG);
 #endif
-	cost = sizeof(struct bpf_ringbuf_map) +
-	       sizeof(struct bpf_ringbuf) +
-	       attr->max_entries;
+	cost = ringbuf_map_mem_usage(attr->max_entries);
 	if (cost >= U32_MAX - PAGE_SIZE)
 		return ERR_PTR(-E2BIG);
 	err = bpf_map_precharge_memlock(round_up(cost, PAGE_SIZE) >> PAGE_SHIFT);
