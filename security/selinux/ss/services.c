@@ -82,6 +82,7 @@ int selinux_policycap_functionfs_seclabel;
 int selinux_policycap_cgroupseclabel;
 int selinux_policycap_genfs_seclabel_symlinks;
 int selinux_policycap_ioctl_skip_cloexec;
+int selinux_policycap_userspace_initial_context;
 
 static DEFINE_RWLOCK(policy_rwlock);
 
@@ -1285,6 +1286,16 @@ static int security_sid_to_context_core(u32 sid, char **scontext,
 		if (sid <= SECINITSID_NUM) {
 			char *scontextp;
 
+			/*
+			 * Before the policy is loaded, translate
+			 * SECINITSID_INIT to "kernel", because systemd and
+			 * libselinux < 2.6 take a getcon_raw() result that is
+			 * both non-null and not "kernel" to mean that a policy
+			 * is already loaded.
+			 */
+			if (sid == SECINITSID_INIT)
+				sid = SECINITSID_KERNEL;
+
 			*scontext_len = strlen(initial_sid_to_string[sid]) + 1;
 			if (!scontext)
 				goto out;
@@ -2040,6 +2051,9 @@ static void security_load_policycaps(void)
 	selinux_policycap_ioctl_skip_cloexec =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_IOCTL_SKIP_CLOEXEC);
+	selinux_policycap_userspace_initial_context =
+		ebitmap_get_bit(&policydb.policycaps,
+				POLICYDB_CAPABILITY_USERSPACE_INITIAL_CONTEXT);
 	selinux_policycap_netlink_xperm =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_NETLINK_XPERM);
