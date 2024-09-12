@@ -4280,17 +4280,10 @@ static int socket_sockcreate_sid(const struct task_security_struct *tsec,
 				       socksid);
 }
 
-static int sock_has_perm(struct task_struct *task, struct sock *sk, u32 perms)
+static bool sock_skip_has_perm(u32 sid)
 {
-	struct sk_security_struct *sksec = sk->sk_security;
-	struct common_audit_data ad;
-	struct lsm_network_audit net = {0,};
-	u32 tsid = task_sid(task);
-
-	if (!sksec)
-		return -EFAULT;
-	if (sksec->sid == SECINITSID_KERNEL)
-		return 0;
+	if (sid == SECINITSID_KERNEL)
+		return true;
 
 	/*
 	 * Before POLICYDB_CAPABILITY_USERSPACE_INITIAL_CONTEXT, sockets that
@@ -4304,7 +4297,21 @@ static int sock_has_perm(struct task_struct *task, struct sock *sk, u32 perms)
 	 * setting.
 	 */
 	if (!READ_ONCE(selinux_policycap_userspace_initial_context) &&
-	    sksec->sid == SECINITSID_INIT)
+	    sid == SECINITSID_INIT)
+		return true;
+	return false;
+}
+
+static int sock_has_perm(struct task_struct *task, struct sock *sk, u32 perms)
+{
+	struct sk_security_struct *sksec = sk->sk_security;
+	struct common_audit_data ad;
+	struct lsm_network_audit net = {0,};
+	u32 tsid = task_sid(task);
+
+	if (!sksec)
+		return -EFAULT;
+	if (sock_skip_has_perm(sksec->sid))
 		return 0;
 
 	ad.type = LSM_AUDIT_DATA_NET;
@@ -5058,7 +5065,7 @@ static int nlmsg_sock_has_extended_perms(struct sock *sk, u32 perms, u16 nlmsg_t
 	u8 driver;
 	u8 xperm;
 
-	if (sksec->sid == SECINITSID_KERNEL)
+	if (sock_skip_has_perm(sksec->sid))
 		return 0;
 
 	ad.type = LSM_AUDIT_DATA_NET;
