@@ -226,18 +226,24 @@ static void bpf_map_free_id(struct bpf_map *map, bool do_idr_lock)
 		__release(&map_idr_lock);
 }
 
-/* called from workqueue */
-static void bpf_map_free_deferred(struct work_struct *work)
+static void bpf_map_free(struct bpf_map *map)
 {
-	struct bpf_map *map = container_of(work, struct bpf_map, work);
 	struct btf *btf = map->btf;
 
-	bpf_map_uncharge_memlock(map);
-	security_bpf_map_free(map);
 	/* implementation dependent freeing */
 	map->ops->map_free(map);
 	/* Keep type metadata alive throughout the backend free callback. */
 	btf_put(btf);
+}
+
+/* called from workqueue */
+static void bpf_map_free_deferred(struct work_struct *work)
+{
+	struct bpf_map *map = container_of(work, struct bpf_map, work);
+
+	bpf_map_uncharge_memlock(map);
+	security_bpf_map_free(map);
+	bpf_map_free(map);
 }
 
 static void bpf_map_put_uref(struct bpf_map *map)
@@ -591,8 +597,7 @@ free_map:
 free_map_sec:
 	security_bpf_map_free(map);
 free_map_nouncharge:
-	btf_put(map->btf);
-	map->ops->map_free(map);
+	bpf_map_free(map);
 	return err;
 }
 
