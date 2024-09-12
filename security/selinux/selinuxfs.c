@@ -48,7 +48,11 @@ static char *policycap_names[] = {
 	"extended_socket_class",
 	"always_check_network",
 	"reserved4",
-	"nnp_nosuid_transition"
+	"nnp_nosuid_transition",
+	"reserved6",
+	"reserved7",
+	"reserved8",
+	"netlink_xperm"
 };
 
 unsigned int selinux_checkreqprot = CONFIG_SECURITY_SELINUX_CHECKREQPROT_VALUE;
