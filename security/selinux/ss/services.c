@@ -51,6 +51,7 @@
 #include <linux/mutex.h>
 #include <linux/selinux.h>
 #include <linux/flex_array.h>
+#include <linux/parser.h>
 #include <linux/vmalloc.h>
 #include <net/netlabel.h>
 
@@ -83,6 +84,7 @@ int selinux_policycap_cgroupseclabel;
 int selinux_policycap_genfs_seclabel_symlinks;
 int selinux_policycap_ioctl_skip_cloexec;
 int selinux_policycap_userspace_initial_context;
+int selinux_policycap_netif_wildcard;
 
 static DEFINE_RWLOCK(policy_rwlock);
 
@@ -2057,6 +2059,9 @@ static void security_load_policycaps(void)
 	selinux_policycap_netlink_xperm =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_NETLINK_XPERM);
+	selinux_policycap_netif_wildcard =
+		ebitmap_get_bit(&policydb.policycaps,
+				POLICYDB_CAPABILITY_NETIF_WILDCARD);
 	selinux_policycap_functionfs_seclabel =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_FUNCTIONFS_SECLABEL);
@@ -2281,17 +2286,26 @@ out:
  * @name: interface name
  * @if_sid: interface SID
  */
-int security_netif_sid(char *name, u32 *if_sid)
+int security_netif_sid(const char *name, u32 *if_sid)
 {
 	int rc = 0;
 	struct ocontext *c;
+	bool wildcard_support;
 
 	read_lock(&policy_rwlock);
 
+	wildcard_support = READ_ONCE(selinux_policycap_netif_wildcard);
+
 	c = policydb.ocontexts[OCON_NETIF];
 	while (c) {
-		if (strcmp(name, c->u.name) == 0)
-			break;
+		if (wildcard_support) {
+			if (match_wildcard(c->u.name, name))
+				break;
+		} else {
+			if (strcmp(c->u.name, name) == 0)
+				break;
+		}
+
 		c = c->next;
 	}
 

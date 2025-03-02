@@ -53,7 +53,7 @@ static char *policycap_names[] = {
 	"ioctl_skip_cloexec",
 	"userspace_initial_context",
 	"netlink_xperm",
-	"reserved10",
+	"netif_wildcard",
 	"reserved11",
 	"functionfs_seclabel"
 };

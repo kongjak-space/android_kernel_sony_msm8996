@@ -80,6 +80,7 @@ enum {
 	POLICYDB_CAPABILITY_IOCTL_SKIP_CLOEXEC,
 	POLICYDB_CAPABILITY_USERSPACE_INITIAL_CONTEXT,
 	POLICYDB_CAPABILITY_NETLINK_XPERM = 9,
+	POLICYDB_CAPABILITY_NETIF_WILDCARD,
 	POLICYDB_CAPABILITY_FUNCTIONFS_SECLABEL = 12,
 	__POLICYDB_CAPABILITY_MAX
 };
@@ -98,6 +99,7 @@ extern int selinux_policycap_cgroupseclabel;
 extern int selinux_policycap_genfs_seclabel_symlinks;
 extern int selinux_policycap_ioctl_skip_cloexec;
 extern int selinux_policycap_userspace_initial_context;
+extern int selinux_policycap_netif_wildcard;
 
 /*
  * type_datum properties
@@ -198,7 +200,7 @@ int security_get_user_sids(u32 callsid, char *username,
 
 int security_port_sid(u8 protocol, u16 port, u32 *out_sid);
 
-int security_netif_sid(char *name, u32 *if_sid);
+int security_netif_sid(const char *name, u32 *if_sid);
 
 int security_node_sid(u16 domain, void *addr, u32 addrlen,
 	u32 *out_sid);
