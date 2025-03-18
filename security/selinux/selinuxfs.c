@@ -54,7 +54,7 @@ static char *policycap_names[] = {
 	"userspace_initial_context",
 	"netlink_xperm",
 	"netif_wildcard",
-	"reserved11",
+	"genfs_seclabel_wildcard",
 	"functionfs_seclabel"
 };
 
