@@ -55,7 +55,7 @@ struct bpf_prog_aux;
 #define BPF_TAIL_CALL	0xf0
 
 /* unused opcode to mark speculation barrier for mitigating
- * Speculative Store Bypass
+ * Spectre v1 and v4
  */
 #define BPF_NOSPEC	0xc0
 

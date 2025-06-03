@@ -197,4 +197,9 @@
 /* Rn & Rm; set condition flags */
 #define A64_TST(sf, Rn, Rm) A64_ANDS(sf, A64_ZR, Rn, Rm)
 
+/* Barriers */
+#define A64_DSB_NSH (aarch64_insn_get_dsb_base_value() | 0x7 << 8)
+/* Select the architected SY operand, not the reserved ISB #0 encoding. */
+#define A64_ISB (aarch64_insn_get_isb_value() | 0xf << 8)
+
 #endif /* _BPF_JIT_H */

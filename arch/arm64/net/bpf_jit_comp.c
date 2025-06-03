@@ -665,12 +665,11 @@ emit_cond_jmp:
 		}
 		break;
 
-	/* speculation barrier */
+	/* speculation barrier against v1 and v4 */
 	case BPF_ST | BPF_NOSPEC:
-		/* Preserve the local same-VA SSBB barrier; do not assume
-		 * firmware-wide SSBD on this 4.4 target.
-		 */
-		emit(aarch64_insn_get_ssbb_value(), ctx);
+		/* ARMv8.0: use the complete pre-SB sequence in both passes. */
+		emit(A64_DSB_NSH, ctx);
+		emit(A64_ISB, ctx);
 		break;
 
 	/* ST: *(size *)(dst + off) = imm */

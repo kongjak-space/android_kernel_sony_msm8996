@@ -1105,11 +1105,12 @@ out:
 
 	/* ST, STX and LDX*/
 	ST_NOSPEC:
-		/* Preserve the same-VA store/load barrier on this 4.4 ARM64
-		 * target; firmware-wide SSBD cannot be assumed here.
+		/* Use the JIT's complete pre-SB speculation barrier on ARM64;
+		 * this target cannot rely on firmware SSBD.
 		 */
 #ifdef CONFIG_ARM64
-		asm volatile("dsb #0" ::: "memory");
+		dsb(nsh);
+		isb();
 #elif defined(CONFIG_X86)
 		barrier_nospec();
 #else
