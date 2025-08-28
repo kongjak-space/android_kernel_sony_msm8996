@@ -78,6 +78,7 @@ int selinux_policycap_extsockclass;
 int selinux_policycap_alwaysnetwork;
 int selinux_policycap_nnp_nosuid_transition;
 int selinux_policycap_netlink_xperm;
+int selinux_policycap_functionfs_seclabel;
 
 static DEFINE_RWLOCK(policy_rwlock);
 
@@ -2030,6 +2031,9 @@ static void security_load_policycaps(void)
 	selinux_policycap_netlink_xperm =
 		ebitmap_get_bit(&policydb.policycaps,
 				POLICYDB_CAPABILITY_NETLINK_XPERM);
+	selinux_policycap_functionfs_seclabel =
+		ebitmap_get_bit(&policydb.policycaps,
+				POLICYDB_CAPABILITY_FUNCTIONFS_SECLABEL);
 
 	selinux_android_netlink_route = policydb.android_netlink_route;
 	selinux_android_netlink_getneigh = policydb.android_netlink_getneigh;

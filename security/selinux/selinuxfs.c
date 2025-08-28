@@ -52,7 +52,10 @@ static char *policycap_names[] = {
 	"reserved6",
 	"reserved7",
 	"reserved8",
-	"netlink_xperm"
+	"netlink_xperm",
+	"reserved10",
+	"reserved11",
+	"functionfs_seclabel"
 };
 
 unsigned int selinux_checkreqprot = CONFIG_SECURITY_SELINUX_CHECKREQPROT_VALUE;
