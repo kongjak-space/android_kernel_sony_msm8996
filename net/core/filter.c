@@ -33,6 +33,7 @@
 #include <linux/if_packet.h>
 #include <linux/gfp.h>
 #include <net/ip.h>
+#include <net/tcp.h>
 #include <net/inet_common.h>
 #include <net/addrconf.h>
 #include <net/protocol.h>
@@ -2236,6 +2237,14 @@ static int bpf_skb_net_grow(struct sk_buff *skb, u32 len_diff)
 
 	/* SCTP uses GSO_BY_FRAGS, thus cannot adjust it. */
 	if (skb_is_gso(skb) && unlikely(skb_is_gso_sctp(skb)))
+		return -ENOTSUPP;
+
+	/*
+	 * The MSS is lowered by len_diff. Leave the least that the stack lets a
+	 * TCP GSO packet have, or gso_segs can overflow.
+	 */
+	if (skb_is_gso(skb) &&
+	    skb_shinfo(skb)->gso_size < len_diff + TCP_MIN_GSO_SIZE)
 		return -ENOTSUPP;
 
 	ret = skb_cow(skb, len_diff);
