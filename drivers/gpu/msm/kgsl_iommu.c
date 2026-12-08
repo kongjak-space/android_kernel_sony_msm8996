@@ -1095,12 +1095,16 @@ static void kgsl_iommu_destroy_pagetable(struct kgsl_pagetable *pt)
 		trace_kgsl_pagetable_destroy(iommu_pt->ttbr0, pt->name);
 
 		_detach_pt(iommu_pt, ctx);
-
 		iommu_domain_free(iommu_pt->domain);
+#ifdef CONFIG_TRACE_GPU_MEM
+		if (kgsl_mmu_is_perprocess_pt(pt))
+			trace_gpu_mem_total(0, pt->name, 0);
+#endif
 	}
 
 	kfree(iommu_pt);
 }
+
 
 static void setup_64bit_pagetable(struct kgsl_mmu *mmu,
 		struct kgsl_pagetable *pagetable,
@@ -1214,8 +1218,13 @@ static void _free_pt(struct kgsl_iommu_context *ctx, struct kgsl_pagetable *pt)
 
 	_detach_pt(iommu_pt, ctx);
 
-	if (iommu_pt->domain != NULL)
+	if (iommu_pt->domain != NULL) {
 		iommu_domain_free(iommu_pt->domain);
+#ifdef CONFIG_TRACE_GPU_MEM
+		if (kgsl_mmu_is_perprocess_pt(pt))
+			trace_gpu_mem_total(0, pt->name, 0);
+#endif
+	}
 	kfree(iommu_pt);
 }
 
